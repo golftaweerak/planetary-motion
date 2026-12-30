@@ -372,14 +372,14 @@ test('Engine v3.6 & SW Gate 19 invariants', () => {
   assert.ok(d3.includes('shaftRadius: 0.016'));
 
   const sw = fs.readFileSync(path.join(LAB_ROOT, 'sw.js'), 'utf8');
-  assert.ok(sw.includes("CACHE_NAME = 'planetary-motion-v4'"));
+  assert.ok(sw.includes("CACHE_NAME = 'planetary-motion-v5'"));
   assert.ok(sw.includes('skipWaiting()') && sw.includes('clients.claim()'));
   assert.ok(sw.includes("mode === 'navigate'") && sw.includes("cache: 'no-cache'"));
   assert.ok(sw.includes('ecliptic-sky-mini.js'));
 
   const html = fs.readFileSync(path.join(LAB_ROOT, 'index.html'), 'utf8');
-  assert.ok(html.includes('./styles/main.css?v=4'));
-  assert.ok(html.includes('./js/app.js?v=4'));
+  assert.ok(html.includes('./styles/main.css?v=5'));
+  assert.ok(html.includes('./js/app.js?v=5'));
   assert.ok(html.includes('data-webgl-only'));
   assert.ok(html.includes('id="pmDayNightBar"'));
 });
@@ -571,5 +571,16 @@ test('v4: Deduplicated camera reset, zero backdrop-filter over WebGL, transparen
   const css = fs.readFileSync(path.join(LAB_ROOT, 'styles', 'main.css'), 'utf8');
   assert.ok(css.includes('backdrop-filter: none !important;'));
   assert.ok(css.includes('background: transparent !important;'));
-  assert.ok(css.includes('position: sticky;'));
+});
+
+test('v5: Sidebar matches planisphere Aurora glass capsule, gear icon, and dashed glossary chips', () => {
+  const html = fs.readFileSync(path.join(LAB_ROOT, 'index.html'), 'utf8');
+  assert.ok(html.includes('gg-anim-gear'), 'Sidebar header should include gear icon');
+  const tabsIdx = html.indexOf('class="pl-sb-tabs"');
+  const bodyIdx = html.indexOf('class="gg-sidebar-body"');
+  assert.ok(tabsIdx > 0 && bodyIdx > 0 && tabsIdx < bodyIdx, '.pl-sb-tabs must sit above .gg-sidebar-body');
+  const css = fs.readFileSync(path.join(LAB_ROOT, 'styles', 'main.css'), 'utf8');
+  assert.ok(css.includes('.pl-sb-tab.is-active::after'), 'Active tab must render glowing 5px dot');
+  assert.ok(css.includes('border-bottom: 1.5px dashed #38bdf8'), 'Glossary chip must use dashed Ocean bottom border');
+  assert.ok(css.includes('background: transparent !important;'), 'Sidebar header on desktop must stay translucent');
 });

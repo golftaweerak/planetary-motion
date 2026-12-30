@@ -1,5 +1,5 @@
 const CACHE_PREFIX = 'planetary-motion-';
-const CACHE_NAME = 'planetary-motion-v4';
+const CACHE_NAME = 'planetary-motion-v5';
 
 const PRECACHE_URLS = [
   './',

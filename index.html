@@ -12,7 +12,7 @@
   <link rel="icon" type="image/svg+xml" href="./assets/icon.svg">
   <link rel="stylesheet" href="./share/aurora-shell.css?v=10">
   <link rel="stylesheet" href="./share/physics-lab-shell.css?v=10">
-  <link rel="stylesheet" href="./styles/main.css?v=4">
+  <link rel="stylesheet" href="./styles/main.css?v=5">
 </head>
 
 <body class="pl-stage-view">
@@ -129,19 +129,22 @@
     <div class="gg-aurora-surface">
       <div class="gg-aurora-glow" aria-hidden="true"></div>
       <div class="gg-sidebar-header">
-        <h2 class="gg-sidebar-title">ควบคุมการทดลอง</h2>
+        <h2 class="gg-sidebar-title">
+          <svg class="gg-svg-icon gg-anim-gear" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"></circle><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1Z"></path></svg>
+          <span>ควบคุมการทดลอง</span>
+        </h2>
         <button type="button" id="ggSidebarCloseBtn" class="gg-icon-btn" aria-label="ปิดแผงควบคุม">
           <svg class="gg-svg-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
             <path d="M18 6 6 18M6 6l12 12"></path>
           </svg>
         </button>
       </div>
+      <div class="pl-sb-tabs" role="tablist" aria-label="แท็บย่อยแผงควบคุม">
+        <button type="button" class="pl-sb-tab is-active" data-sb-tab="params" role="tab" aria-selected="true">ตัวแปร</button>
+        <button type="button" class="pl-sb-tab" data-sb-tab="discover" role="tab" aria-selected="false">ภารกิจ</button>
+        <button type="button" class="pl-sb-tab" data-sb-tab="layers" role="tab" aria-selected="false">แสดงผล</button>
+      </div>
       <div class="gg-sidebar-body">
-        <div class="pl-sb-tabs" role="tablist" aria-label="แท็บย่อยแผงควบคุม">
-          <button type="button" class="pl-sb-tab is-active" data-sb-tab="params" role="tab" aria-selected="true">ตัวแปร</button>
-          <button type="button" class="pl-sb-tab" data-sb-tab="discover" role="tab" aria-selected="false">ภารกิจ</button>
-          <button type="button" class="pl-sb-tab" data-sb-tab="layers" role="tab" aria-selected="false">แสดงผล</button>
-        </div>
 
         <div class="pl-sb-pane" data-sb-pane="params">
           <label class="pl-show-all-row" for="chkShowAllParams">
@@ -602,7 +605,7 @@
 
   <script type="module">
     import { initAuroraSidebar, toggleColorMode } from './share/aurora-sidebar.js?v=10';
-    import { initPlanetaryMotionApp } from './js/app.js?v=4';
+    import { initPlanetaryMotionApp } from './js/app.js?v=5';
     initPlanetaryMotionApp({ initAuroraSidebar, toggleColorMode });
   </script>
 </body>

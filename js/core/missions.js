@@ -3,10 +3,10 @@
  * Pure DOM-free ES Module (zero forbidden curriculum tier labels, zero emojis).
  */
 
-import { solveAxialSeasons, solveAxialPrecession } from './physics-axial-time.js?v=4';
-import { solvePlanetaryConfiguration } from './physics-configurations.js?v=4';
-import { solveSynodicAtDay } from './physics-synodic-retrograde.js?v=4';
-import { solveOrbitState, solveHohmannTransfer } from './physics-kepler.js?v=4';
+import { solveAxialSeasons, solveAxialPrecession } from './physics-axial-time.js?v=5';
+import { solvePlanetaryConfiguration } from './physics-configurations.js?v=5';
+import { solveSynodicAtDay } from './physics-synodic-retrograde.js?v=5';
+import { solveOrbitState, solveHohmannTransfer } from './physics-kepler.js?v=5';
 
 export const DEFAULT_STATE = Object.freeze({
   activeMode: 'mode1',

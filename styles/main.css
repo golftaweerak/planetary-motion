@@ -52,22 +52,163 @@ html[data-color-mode="light"]:not(.dark) .pl-sb-tab.is-active {
   border-color: rgba(7, 89, 133, 0.42) !important;
 }
 
-/* Item #3: Opaque sidebar header + sticky pinned .pl-sb-tabs */
-#controlSidebar .gg-sidebar-header {
-  position: relative;
-  z-index: 20;
-  background: var(--pm-sb-solid) !important;
-  border-bottom: 1px solid var(--panel-border);
+/* v5: Luminous Aurora Surface (Desktop) — matches planisphere sidebar glow */
+@media (min-width: 1100px), (max-height: 540px) {
+  :is(html.dark, html[data-color-mode="dark"], html[data-theme="dark"]) #controlSidebar.gg-aurora-sidebar .gg-aurora-surface {
+    background: rgba(10, 16, 30, 0.84) !important;
+  }
 }
 
+/* v5: Seamless translucent sidebar header on desktop (glow flows cleanly across header + tabs) */
+#controlSidebar .gg-sidebar-header {
+  position: relative;
+  z-index: 2;
+  flex-shrink: 0;
+  background: transparent !important;
+  border-bottom: 1px solid rgba(15, 23, 42, 0.08);
+}
+
+:is(html.dark, html[data-color-mode="dark"], html[data-theme="dark"]) #controlSidebar .gg-sidebar-header {
+  border-bottom-color: rgba(255, 255, 255, 0.08);
+}
+
+/* Keep mobile portrait (< 1100px) bottom-sheet surface & sticky header 100% opaque per Golden UX #2 */
+@media (max-width: 1099px) and (min-height: 541px) {
+  :is(html.dark, html[data-color-mode="dark"], html[data-theme="dark"]) #controlSidebar.gg-aurora-sidebar .gg-aurora-surface,
+  #controlSidebar.gg-aurora-sidebar .gg-sidebar-header {
+    background: #0a1220 !important;
+  }
+  html[data-color-mode="light"]:not(.dark) #controlSidebar.gg-aurora-sidebar .gg-aurora-surface,
+  html[data-color-mode="light"]:not(.dark) #controlSidebar.gg-aurora-sidebar .gg-sidebar-header {
+    background: #f8fafc !important;
+  }
+}
+
+/* v5: Planisphere-style segmented glass tab capsule sitting above .gg-sidebar-body */
 #controlSidebar .pl-sb-tabs {
-  position: sticky;
-  top: 0;
-  z-index: 18;
-  background: var(--pm-sb-solid) !important;
-  padding: 8px 0;
-  margin: -4px 0 8px;
-  border-bottom: 1px solid var(--panel-border);
+  position: relative;
+  z-index: 2;
+  flex-shrink: 0;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 4px;
+  padding: 4px;
+  margin: 0.72rem 0.92rem 0.15rem 1rem;
+  border-radius: 0.95rem;
+  background: rgba(15, 23, 42, 0.05) !important;
+  border: 1px solid rgba(15, 23, 42, 0.08) !important;
+}
+
+:is(html.dark, html[data-color-mode="dark"], html[data-theme="dark"]) #controlSidebar .pl-sb-tabs {
+  background: rgba(15, 23, 42, 0.42) !important;
+  border: 1px solid rgba(255, 255, 255, 0.09) !important;
+}
+
+#controlSidebar .pl-sb-tab {
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  gap: 0.34rem !important;
+  min-height: 36px;
+  padding: 0.42rem 0.35rem !important;
+  border-radius: 0.68rem !important;
+  border: 1px solid transparent !important;
+  background: transparent !important;
+  box-shadow: none !important;
+  font-weight: 600;
+  color: #475569;
+}
+
+:is(html.dark, html[data-color-mode="dark"], html[data-theme="dark"]) #controlSidebar .pl-sb-tab {
+  color: #94a3b8;
+}
+
+:is(html.dark, html[data-color-mode="dark"], html[data-theme="dark"]) #controlSidebar .pl-sb-tab:hover {
+  color: #f1f5f9;
+}
+
+#controlSidebar .pl-sb-tab.is-active,
+#controlSidebar .pl-sb-tab[aria-selected="true"] {
+  border-color: transparent !important;
+  font-weight: 700 !important;
+}
+
+html[data-color-mode="light"]:not(.dark) #controlSidebar .pl-sb-tab.is-active,
+html[data-color-mode="light"]:not(.dark) #controlSidebar .pl-sb-tab[aria-selected="true"] {
+  background: rgba(14, 165, 233, 0.16) !important;
+  color: #0c4a6e !important;
+}
+
+:is(html.dark, html[data-color-mode="dark"], html[data-theme="dark"]) #controlSidebar .pl-sb-tab.is-active,
+:is(html.dark, html[data-color-mode="dark"], html[data-theme="dark"]) #controlSidebar .pl-sb-tab[aria-selected="true"] {
+  background: rgba(14, 165, 233, 0.22) !important;
+  color: #7dd3fc !important;
+}
+
+#controlSidebar .pl-sb-tab.is-active::after,
+#controlSidebar .pl-sb-tab[aria-selected="true"]::after {
+  content: "";
+  width: 5px;
+  height: 5px;
+  border-radius: 9999px;
+  background-color: var(--aurora-accent);
+  box-shadow: 0 0 6px var(--aurora-accent);
+  flex-shrink: 0;
+}
+
+#controlSidebar .gg-sidebar-body {
+  padding-top: 0.55rem;
+}
+
+/* v5: Planisphere-style เปิดทุกตัวแปร row & dashed Ocean glossary chips */
+#controlSidebar .pl-show-all-row {
+  padding: 0.46rem 0.78rem;
+  margin-bottom: 0.62rem;
+  border-radius: 0.85rem;
+  background: rgba(255, 255, 255, 0.56);
+  border: 1px solid rgba(15, 23, 42, 0.12);
+}
+
+:is(html.dark, html[data-color-mode="dark"], html[data-theme="dark"]) #controlSidebar .pl-show-all-row {
+  background: rgba(15, 23, 42, 0.34);
+  border-color: rgba(255, 255, 255, 0.12);
+}
+
+#controlSidebar .pl-glossary-row {
+  gap: 6px;
+  margin: 0 0 0.68rem;
+}
+
+#controlSidebar .pl-term-chip {
+  padding: 3px 9px;
+  border-radius: 8px;
+  border: 1px solid rgba(56, 189, 248, 0.32);
+  border-bottom: 1.5px dashed #38bdf8;
+  background: rgba(14, 165, 233, 0.10);
+  color: #7dd3fc;
+  font-size: 0.74rem;
+  font-weight: 600;
+}
+
+#controlSidebar .pl-term-chip:is(:hover, :focus-visible, .is-pinned, [aria-expanded="true"]) {
+  border-style: solid;
+  border-color: #38bdf8;
+  background: #38bdf8;
+  color: #041225;
+}
+
+html[data-color-mode="light"]:not(.dark) #controlSidebar .pl-term-chip {
+  background: rgba(224, 242, 254, 0.96);
+  border: 1px solid rgba(3, 105, 161, 0.35);
+  border-bottom: 1.5px dashed #0369a1;
+  color: #0c4a6e;
+}
+
+html[data-color-mode="light"]:not(.dark) #controlSidebar .pl-term-chip:is(:hover, :focus-visible, .is-pinned, [aria-expanded="true"]) {
+  border-style: solid;
+  border-color: #0c4a6e;
+  background: #0c4a6e;
+  color: #ffffff;
 }
 
 /* Item #1 & #12: Crisp high-opacity stage HUD cards (zero backdrop-filter over WebGL!) */
@@ -238,8 +379,9 @@ body.is-charts-mode #pmControlDock {
 html.dark .pm-jump-btn,
 html[data-color-mode="dark"] .pm-jump-btn {
   color: #e2e8f0;
-  background: rgba(255, 255, 255, 0.07);
-  border-color: rgba(255, 255, 255, 0.14);
+  background: rgba(15, 23, 42, 0.52);
+  border-color: rgba(148, 163, 184, 0.18);
+  border-radius: 10px;
 }
 
 .pm-jump-btn:hover,
@@ -247,6 +389,12 @@ html[data-color-mode="dark"] .pm-jump-btn {
   color: var(--accent);
   background: var(--accent-soft);
   border-color: var(--accent-border);
+}
+
+:is(html.dark, html[data-color-mode="dark"], html[data-theme="dark"]) .pm-jump-btn.is-active {
+  background: rgba(14, 165, 233, 0.22);
+  border-color: rgba(56, 189, 248, 0.45);
+  color: #7dd3fc;
 }
 
 .pm-readout-pill {

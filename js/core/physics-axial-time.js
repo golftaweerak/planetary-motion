@@ -314,3 +314,52 @@ export function solveAxialPrecession({ yearsOffset = 0, tiltDeg = OBLIQUITY_EART
     yearDiffMin: YEAR_PRECESSION_DIFF_MIN
   };
 }
+
+export const SIDEREAL_DAY_FRAC = SIDEREAL_DAY_SEC / SOLAR_DAY_SEC;
+
+/**
+ * Exact visual alignment mapping for Mode 1B (Solar Day 24h vs Sidereal Day 23h 56m 4s).
+ *  - f = 0: aligned with BOTH Sun and Distant Star (meridian=0, orbit=0)
+ *  - f = SIDEREAL_DAY_FRAC: meridian === 360.0° (exact Distant Star alignment!)
+ *  - f = 1.0: meridian - orbit === 360.0° (exact Sun alignment!)
+ */
+export function solveSolarSiderealAlignment(dayFraction = 0, { visualOrbitSweepDeg = 26 } = {}) {
+  const f = clamp(Number(dayFraction) || 0, 0, 1);
+  const fSidVis = 360 / (360 + visualOrbitSweepDeg);
+  const u = f <= SIDEREAL_DAY_FRAC
+    ? (f / SIDEREAL_DAY_FRAC) * fSidVis
+    : fSidVis + ((f - SIDEREAL_DAY_FRAC) / (1 - SIDEREAL_DAY_FRAC)) * (1 - fSidVis);
+  const orbitVisDeg = u * visualOrbitSweepDeg;
+  const meridianVisDeg = u * (360 + visualOrbitSweepDeg);
+  const realDiffDeg = Math.max(0, orbitVisDeg);
+  return {
+    dayFraction: f,
+    orbitVisDeg,
+    meridianVisDeg,
+    visualOrbitSweepDeg,
+    extraAngleDeg: realDiffDeg,
+    distantStarAligned: Math.abs(meridianVisDeg - 360) < 0.75 || f === 0,
+    sunAligned: Math.abs((meridianVisDeg - orbitVisDeg) - 360) < 0.75 || f === 0,
+    elapsedHours: f * 24
+  };
+}
+
+/**
+ * Exact cone geometry anchored at apex (0, apexY, 0) so the rim matches the axisArrow tip circle.
+ */
+export function computePrecessionConeGeometry(tiltDeg = OBLIQUITY_EARTH_DEG, axisLen = 2.0, apexY = -0.35) {
+  const effDeg = clamp(Math.min(Number(tiltDeg) || OBLIQUITY_EARTH_DEG, 180 - (Number(tiltDeg) || OBLIQUITY_EARTH_DEG)), 2, 42);
+  const coneAngleRad = effDeg * DEG2RAD;
+  const height = axisLen * Math.cos(coneAngleRad);
+  const rimRadius = axisLen * Math.sin(coneAngleRad);
+  return {
+    coneAngleDeg: effDeg,
+    coneAngleRad,
+    axisLen,
+    apexY,
+    height,
+    rimRadius,
+    rimY: apexY + height,
+    centerY: apexY + height * 0.5
+  };
+}

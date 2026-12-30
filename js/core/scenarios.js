@@ -3,10 +3,10 @@
  * Pure DOM-free ES Module (zero forbidden curriculum tier labels, zero emojis).
  */
 
-import { solveAxialSeasons, solveEquationOfTime, solveAxialPrecession, formatHoursMinutesTh } from './physics-axial-time.js?v=3';
-import { solvePlanetaryConfiguration, SOLAR_HZ_BOUNDS } from './physics-configurations.js?v=3';
-import { solveSynodicPeriod, solveSynodicAtDay } from './physics-synodic-retrograde.js?v=3';
-import { solveOrbitState, solveHohmannTransfer } from './physics-kepler.js?v=3';
+import { solveAxialSeasons, solveEquationOfTime, solveAxialPrecession, formatHoursMinutesTh } from './physics-axial-time.js?v=4';
+import { solvePlanetaryConfiguration, SOLAR_HZ_BOUNDS } from './physics-configurations.js?v=4';
+import { solveSynodicPeriod, solveSynodicAtDay } from './physics-synodic-retrograde.js?v=4';
+import { solveOrbitState, solveHohmannTransfer } from './physics-kepler.js?v=4';
 
 export const PM_BRIDGE_SCHEMA = {
   defaultSub: '1A',
@@ -37,7 +37,8 @@ export const PM_BRIDGE_SCHEMA = {
     { key: 'nu', stateKey: 'orbitMeanDeg', type: 'number', min: 0, max: 360 },
     { key: 'hTarget', stateKey: 'hohmannTargetId', type: 'enum', allowed: ['mercury', 'venus', 'mars', 'jupiter'] },
     { key: 'hProg', stateKey: 'hohmannProgress', type: 'number', min: 0, max: 1 },
-    { key: 'scale1to1', stateKey: 'trueScale', type: 'bool' }
+    { key: 'scale1to1', stateKey: 'trueScale', type: 'bool' },
+    { key: 'focus', stateKey: 'cameraFocus', type: 'enum', allowed: ['orbit', 'earth'] }
   ]
 };
 

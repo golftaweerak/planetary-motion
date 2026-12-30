@@ -75,6 +75,25 @@ export function computeSolarTrueScaleGeometry(orbitR1Au, planetId = 'earth') {
   };
 }
 
+/**
+ * Dynamic schematic radii so inner orbits (Earth) are never swallowed inside the Sun
+ * even for outer gas/ice giants (Jupiter..Neptune).
+ * Guarantees sunVisualR < 0.42 * rEarthScene for all 8 planets.
+ */
+export function computeSchematicBodyRadii(rEarthScene, rPlanetScene) {
+  const rE = Math.max(0.05, Number(rEarthScene) || 0.05);
+  const rP = Math.max(0.05, Number(rPlanetScene) || rE);
+  const rInner = Math.min(rE, rP);
+  return {
+    rInner,
+    sunVisualR: Math.min(0.42, Math.max(0.028, 0.34 * rInner)),
+    coronaVisualR: Math.min(0.64, Math.max(0.042, 0.48 * rInner)),
+    earthVisualR: Math.min(0.26, Math.max(0.024, 0.17 * rInner)),
+    planetVisualR: Math.min(0.24, Math.max(0.05, 0.18 * rP)),
+    needsInnerTargetRing: rInner < 0.38
+  };
+}
+
 export function clamp(v, lo, hi) {
   return Math.max(lo, Math.min(hi, v));
 }

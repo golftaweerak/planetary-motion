@@ -18,7 +18,10 @@ import {
   solveAxialPrecession,
   formatDayOfYearTh,
   formatHoursMinutesTh,
-  applyTurntableDrag
+  applyTurntableDrag,
+  SIDEREAL_DAY_FRAC,
+  solveSolarSiderealAlignment,
+  computePrecessionConeGeometry
 } from '../js/core/physics-axial-time.js';
 import {
   SOLAR_SYSTEM_PLANETS,
@@ -27,7 +30,8 @@ import {
   getConfigSnapOffsetDeg,
   getSunlitLimbSide,
   advancePlanetaryConfigContinuous,
-  computeSolarTrueScaleGeometry
+  computeSolarTrueScaleGeometry,
+  computeSchematicBodyRadii
 } from '../js/core/physics-configurations.js';
 import { computeMiniChartSeries } from '../js/render/mini-chart.js';
 import {
@@ -368,14 +372,14 @@ test('Engine v3.6 & SW Gate 19 invariants', () => {
   assert.ok(d3.includes('shaftRadius: 0.016'));
 
   const sw = fs.readFileSync(path.join(LAB_ROOT, 'sw.js'), 'utf8');
-  assert.ok(sw.includes("CACHE_NAME = 'planetary-motion-v3'"));
+  assert.ok(sw.includes("CACHE_NAME = 'planetary-motion-v4'"));
   assert.ok(sw.includes('skipWaiting()') && sw.includes('clients.claim()'));
   assert.ok(sw.includes("mode === 'navigate'") && sw.includes("cache: 'no-cache'"));
   assert.ok(sw.includes('ecliptic-sky-mini.js'));
 
   const html = fs.readFileSync(path.join(LAB_ROOT, 'index.html'), 'utf8');
-  assert.ok(html.includes('./styles/main.css?v=3'));
-  assert.ok(html.includes('./js/app.js?v=3'));
+  assert.ok(html.includes('./styles/main.css?v=4'));
+  assert.ok(html.includes('./js/app.js?v=4'));
   assert.ok(html.includes('data-webgl-only'));
   assert.ok(html.includes('id="pmDayNightBar"'));
 });
@@ -517,4 +521,55 @@ test('v3: Inclined retrograde track preserves exact orbital radius r² = x² + y
     const d2 = pt.planetX * pt.planetX + pt.planetY * pt.planetY + pt.planetZ * pt.planetZ;
     assert.ok(Math.abs(d2 - r2) < 1e-6, `Expected r²=${r2}, got ${d2}`);
   }
+});
+
+// --- v4 Flagship Overhaul Regression Tests ---
+test('v4: Outer planets never swallow Earth inside the Sun (sunVisualR < 0.42 * rEarthScene)', () => {
+  for (const p of SOLAR_SYSTEM_PLANETS) {
+    if (p.id === 'earth') continue;
+    const maxAu = p.type === 'superior' ? Math.max(2.0, p.aAu * 1.15) : 1.18;
+    const sc = 2.45 / maxAu;
+    const rad = computeSchematicBodyRadii(sc * 1.0, sc * p.aAu);
+    assert.ok(rad.sunVisualR < 0.42 * (sc * 1.0), `${p.id}: sunVisualR=${rad.sunVisualR} >= 0.42 * rEarth=${0.42 * sc}`);
+  }
+});
+
+test('v4: Mode 1B solveSolarSiderealAlignment hits exact star (360°) and Sun alignments', () => {
+  const a0 = solveSolarSiderealAlignment(0);
+  assert.equal(a0.distantStarAligned, true);
+  assert.equal(a0.sunAligned, true);
+  const aSid = solveSolarSiderealAlignment(SIDEREAL_DAY_FRAC);
+  assert.ok(Math.abs(aSid.meridianVisDeg - 360) < 1e-6);
+  assert.equal(aSid.distantStarAligned, true);
+  const aSol = solveSolarSiderealAlignment(1.0);
+  assert.ok(Math.abs((aSol.meridianVisDeg - aSol.orbitVisDeg) - 360) < 1e-6);
+  assert.equal(aSol.sunAligned, true);
+});
+
+test('v4: Precession cone rim radius and height match exact axisArrow tip circle', () => {
+  for (const tilt of [15, 23.44, 35]) {
+    const g = computePrecessionConeGeometry(tilt, 2.0, -0.35);
+    assert.ok(Math.abs(Math.hypot(g.rimRadius, g.height) - 2.0) < 1e-9);
+    assert.ok(Math.abs(g.rimY - (g.apexY + g.height)) < 1e-9);
+  }
+});
+
+test('v4: Hohmann scVelDir is a unit tangent vector (orthogonal to radius at perihelion/aphelion)', () => {
+  const h0 = solveHohmannTransfer({ fromPlanetId: 'earth', toPlanetId: 'mars', progress: 0 });
+  assert.ok(Math.abs(Math.hypot(h0.scVelDir.x, h0.scVelDir.y) - 1) < 1e-9);
+  const dot0 = h0.scPos.x * h0.scVelDir.x + h0.scPos.y * h0.scVelDir.y;
+  assert.ok(Math.abs(dot0) < 1e-6, `Expected tangent orthogonal to radius at departure, dot=${dot0}`);
+  const h1 = solveHohmannTransfer({ fromPlanetId: 'earth', toPlanetId: 'mars', progress: 1 });
+  const dot1 = h1.scPos.x * h1.scVelDir.x + h1.scPos.y * h1.scVelDir.y;
+  assert.ok(Math.abs(dot1) < 1e-6, `Expected tangent orthogonal to radius at arrival, dot=${dot1}`);
+});
+
+test('v4: Deduplicated camera reset, zero backdrop-filter over WebGL, transparent slider track', () => {
+  const html = fs.readFileSync(path.join(LAB_ROOT, 'index.html'), 'utf8');
+  assert.equal(/id="btnResetCam[1-4]/.test(html), false, 'Duplicate inline btnResetCam* buttons must be removed');
+  assert.ok(html.includes('id="pmResetCamBtn"') && html.includes('id="pmFollowEarthBtn"'));
+  const css = fs.readFileSync(path.join(LAB_ROOT, 'styles', 'main.css'), 'utf8');
+  assert.ok(css.includes('backdrop-filter: none !important;'));
+  assert.ok(css.includes('background: transparent !important;'));
+  assert.ok(css.includes('position: sticky;'));
 });

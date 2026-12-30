@@ -3,7 +3,7 @@
  * Pure DOM-free ES Module (zero external dependencies).
  */
 
-import { getPlanetById, SOLAR_HZ_BOUNDS, RAD2DEG, DEG2RAD, wrapDeg180 } from './physics-configurations.js?v=3';
+import { getPlanetById, SOLAR_HZ_BOUNDS, RAD2DEG, DEG2RAD, wrapDeg180 } from './physics-configurations.js?v=4';
 
 export const V_EARTH_KMS = 29.7847;
 export const EARTH_YEAR_DAYS = 365.25636;
@@ -194,6 +194,7 @@ export function solveHohmannTransfer({
   let effectiveProgress = clamp(tDays / tTransDays, 0, 1);
   let transferOrbits = tDays / fullEllipseDays;
   let launchRot = 0;
+  let scVelDir = { x: 0, y: 1 };
 
   if (useElapsed && loopMode === 'auto-window') {
     const windowIdx = Math.floor(tDays / synodicDays);
@@ -206,11 +207,18 @@ export function solveHohmannTransfer({
       const nu_t = eccentricToTrueAnomaly(E_t, eTrans);
       rSc = (aTrans * (1 - eTrans * eTrans)) / (1 + eTrans * Math.cos(nu_t));
       scAngle = nu_t + rotOff + launchRot;
+      const vr = eTrans * Math.sin(nu_t);
+      const vt = 1 + eTrans * Math.cos(nu_t);
+      const vx = vr * Math.cos(scAngle) - vt * Math.sin(scAngle);
+      const vy = vr * Math.sin(scAngle) + vt * Math.cos(scAngle);
+      const vLen = Math.hypot(vx, vy) || 1;
+      scVelDir = { x: vx / vLen, y: vy / vLen };
       phaseLabel = 'outbound';
     } else {
       effectiveProgress = 1.0;
       rSc = r2;
       scAngle = leadAngleDeg * DEG2RAD + (tNowYr / to.pYr) * Math.PI * 2;
+      scVelDir = { x: -Math.sin(scAngle), y: Math.cos(scAngle) };
       phaseLabel = 'in-orbit-wait';
     }
   } else {
@@ -221,12 +229,20 @@ export function solveHohmannTransfer({
     const nu_t = eccentricToTrueAnomaly(E_t, eTrans);
     rSc = (aTrans * (1 - eTrans * eTrans)) / (1 + eTrans * Math.cos(nu_t));
     scAngle = nu_t + rotOff;
+    const vr = eTrans * Math.sin(nu_t);
+    const vt = 1 + eTrans * Math.cos(nu_t);
+    const vx = vr * Math.cos(scAngle) - vt * Math.sin(scAngle);
+    const vy = vr * Math.sin(scAngle) + vt * Math.cos(scAngle);
+    const vLen = Math.hypot(vx, vy) || 1;
+    scVelDir = { x: vx / vLen, y: vy / vLen };
     phaseLabel = effectiveProgress <= 1.0 ? 'outbound' : 'coasting';
   }
 
   const scPos = { x: rSc * Math.cos(scAngle), y: rSc * Math.sin(scAngle) };
   const fromAngle = (tNowYr / from.pYr) * Math.PI * 2;
   const toAngle = leadAngleDeg * DEG2RAD + (tNowYr / to.pYr) * Math.PI * 2;
+  const depAngleRad = launchRot;
+  const toLaunchAngleRad = launchRot + leadAngleDeg * DEG2RAD;
 
   return {
     from,
@@ -254,7 +270,10 @@ export function solveHohmannTransfer({
     transferOrbits,
     phaseLabel,
     scPos,
+    scVelDir,
     scDistAu: rSc,
+    depAngleRad,
+    toLaunchAngleRad,
     scSpeedKms: V_EARTH_KMS * Math.sqrt(Math.max(0, 2 / rSc - 1 / aTrans)),
     fromPos: { x: r1 * Math.cos(fromAngle), y: r1 * Math.sin(fromAngle) },
     toPos: { x: r2 * Math.cos(toAngle), y: r2 * Math.sin(toAngle) },

@@ -8,18 +8,157 @@
   --accent-hover: #0c4a6e;
   --accent-soft: rgba(7, 89, 133, 0.11);
   --accent-border: rgba(7, 89, 133, 0.44);
+  --aurora-accent: #075985;
   --aurora-accent-text: #0c4a6e;
-  --panel-bg: rgba(248, 250, 252, 0.94);
+  --panel-bg: rgba(248, 250, 252, 0.97);
   --panel-border: rgba(15, 23, 42, 0.12);
+  --pm-sb-solid: #f8fafc;
+  --pm-slider-fill: #075985;
+  --pm-slider-rail: rgba(15, 23, 42, 0.16);
   --text-main: #0f172a;
   --text-muted: #475569;
 }
 
-/* Override Physics Indigo leaks in shared physics-lab-shell.css with Astronomy Ocean tokens */
+html.dark,
+html[data-color-mode="dark"],
+html[data-theme="dark"] {
+  --pm-sb-solid: #0a1220;
+  --pm-slider-fill: #38bdf8;
+  --pm-slider-rail: rgba(148, 163, 184, 0.28);
+}
+
+/* Item #12: High-specificity Light-Mode Astronomy Ocean overrides (zero Physics Indigo leaks) */
+html[data-color-mode="light"]:not(.dark) {
+  --aurora-accent: #075985;
+  --aurora-accent-text: #0c4a6e;
+}
+html[data-color-mode="light"]:not(.dark) a.gg-tree-item.gg-nav-active,
 html:not(.dark) a.gg-tree-item.gg-nav-active {
   color: #0c4a6e !important;
   background: rgba(14, 165, 233, 0.16) !important;
   border-color: rgba(7, 89, 133, 0.36) !important;
+}
+html[data-color-mode="light"]:not(.dark) .pl-chip-btn.is-active,
+html[data-color-mode="light"]:not(.dark) .pl-seg-btn.is-active,
+html[data-color-mode="light"]:not(.dark) .pl-dock-btn.is-primary,
+html[data-color-mode="light"]:not(.dark) .pl-mini-btn.is-accent {
+  background: #075985 !important;
+  color: #f8fafc !important;
+  border-color: #0c4a6e !important;
+}
+html[data-color-mode="light"]:not(.dark) .pl-sb-tab.is-active {
+  background: rgba(14, 165, 233, 0.16) !important;
+  color: #0c4a6e !important;
+  border-color: rgba(7, 89, 133, 0.42) !important;
+}
+
+/* Item #3: Opaque sidebar header + sticky pinned .pl-sb-tabs */
+#controlSidebar .gg-sidebar-header {
+  position: relative;
+  z-index: 20;
+  background: var(--pm-sb-solid) !important;
+  border-bottom: 1px solid var(--panel-border);
+}
+
+#controlSidebar .pl-sb-tabs {
+  position: sticky;
+  top: 0;
+  z-index: 18;
+  background: var(--pm-sb-solid) !important;
+  padding: 8px 0;
+  margin: -4px 0 8px;
+  border-bottom: 1px solid var(--panel-border);
+}
+
+/* Item #1 & #12: Crisp high-opacity stage HUD cards (zero backdrop-filter over WebGL!) */
+.pl-mech-bar,
+.pl-mission-hud,
+.pl-toolbar-pill,
+.pl-dock,
+.pm-daynight-hud {
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+  background: rgba(248, 250, 252, 0.97) !important;
+}
+:is(html.dark, html[data-color-mode="dark"], html[data-theme="dark"]) :is(.pl-mech-bar, .pl-mission-hud, .pl-toolbar-pill, .pl-dock, .pm-daynight-hud) {
+  background: rgba(8, 16, 32, 0.97) !important;
+}
+
+/* Item #13: Sleek Redesigned Range Slider — kills the thick gray 34px outer capsule! */
+:is(html, html.dark, html[data-color-mode="dark"], html[data-color-mode="light"]) .gg-aurora-surface .pl-field input[type="range"],
+:is(html, html.dark, html[data-color-mode="dark"], html[data-color-mode="light"]) .pl-quick-bar input[type="range"] {
+  -webkit-appearance: none !important;
+  appearance: none !important;
+  width: 100%;
+  height: 30px !important;
+  min-height: 30px !important;
+  padding: 0 !important;
+  margin: 2px 0 0 !important;
+  background: transparent !important;
+  border: none !important;
+  border-radius: 0 !important;
+  box-shadow: none !important;
+  cursor: pointer;
+}
+
+.gg-aurora-surface .pl-field input[type="range"]::-webkit-slider-runnable-track,
+.pl-quick-bar input[type="range"]::-webkit-slider-runnable-track {
+  height: 6px !important;
+  border-radius: 9999px !important;
+  border: none !important;
+  background: linear-gradient(
+    90deg,
+    var(--pm-slider-fill) 0%,
+    var(--pm-slider-fill) var(--pm-pct, 50%),
+    var(--pm-slider-rail) var(--pm-pct, 50%),
+    var(--pm-slider-rail) 100%
+  ) !important;
+}
+
+.gg-aurora-surface .pl-field input[type="range"]::-moz-range-track,
+.pl-quick-bar input[type="range"]::-moz-range-track {
+  height: 6px !important;
+  border-radius: 9999px !important;
+  border: none !important;
+  background: linear-gradient(
+    90deg,
+    var(--pm-slider-fill) 0%,
+    var(--pm-slider-fill) var(--pm-pct, 50%),
+    var(--pm-slider-rail) var(--pm-pct, 50%),
+    var(--pm-slider-rail) 100%
+  ) !important;
+}
+
+.gg-aurora-surface .pl-field input[type="range"]::-webkit-slider-thumb,
+.pl-quick-bar input[type="range"]::-webkit-slider-thumb {
+  -webkit-appearance: none !important;
+  appearance: none !important;
+  width: 18px !important;
+  height: 18px !important;
+  margin-top: -6px !important;
+  border-radius: 9999px !important;
+  background: #ffffff !important;
+  border: 3px solid var(--pm-slider-fill) !important;
+  box-shadow: 0 2px 6px rgba(2, 6, 23, 0.35) !important;
+  transition: transform 140ms ease, box-shadow 140ms ease;
+}
+
+.gg-aurora-surface .pl-field input[type="range"]::-moz-range-thumb,
+.pl-quick-bar input[type="range"]::-moz-range-thumb {
+  width: 18px !important;
+  height: 18px !important;
+  border-radius: 9999px !important;
+  background: #ffffff !important;
+  border: 3px solid var(--pm-slider-fill) !important;
+  box-shadow: 0 2px 6px rgba(2, 6, 23, 0.35) !important;
+  transition: transform 140ms ease, box-shadow 140ms ease;
+}
+
+.gg-aurora-surface .pl-field input[type="range"]:hover::-webkit-slider-thumb,
+.gg-aurora-surface .pl-field input[type="range"]:active::-webkit-slider-thumb,
+.pl-quick-bar input[type="range"]:hover::-webkit-slider-thumb {
+  transform: scale(1.12);
+  box-shadow: 0 0 0 5px color-mix(in srgb, var(--pm-slider-fill) 24%, transparent), 0 2px 8px rgba(2, 6, 23, 0.4) !important;
 }
 
 html.dark .pl-sb-tab.is-active,
@@ -207,10 +346,9 @@ html.dark .pm-split-bar-track {
   border-radius: 12px;
   pointer-events: none;
   z-index: 12;
-  background: rgba(248, 250, 252, 0.92);
+  background: rgba(248, 250, 252, 0.97);
   border: 1px solid rgba(15, 23, 42, 0.14);
   box-shadow: 0 4px 14px rgba(15, 23, 42, 0.10);
-  backdrop-filter: blur(8px);
 }
 
 .pm-dn-meta span {

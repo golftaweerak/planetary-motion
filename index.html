@@ -12,7 +12,7 @@
   <link rel="icon" type="image/svg+xml" href="./assets/icon.svg">
   <link rel="stylesheet" href="./share/aurora-shell.css?v=10">
   <link rel="stylesheet" href="./share/physics-lab-shell.css?v=10">
-  <link rel="stylesheet" href="./styles/main.css?v=3">
+  <link rel="stylesheet" href="./styles/main.css?v=4">
 </head>
 
 <body class="pl-stage-view">
@@ -214,7 +214,6 @@
                 </div>
               </div>
             </details>
-            <button type="button" class="pl-mini-btn" id="btnResetCam1" data-webgl-only>รีเซ็ตมุมกล้อง 3 มิติ</button>
           </div>
 
           <!-- 1B: Solar vs Sidereal Day & Axial Precession -->
@@ -225,6 +224,11 @@
               <button type="button" class="pl-seg-btn" data-1b-kind="precession">การส่ายแกนโลก</button>
             </div>
             <div id="pm1bSolarBox">
+              <div class="pm-jump-row">
+                <button type="button" class="pm-jump-btn" data-sol-jump="0">0 ชม.</button>
+                <button type="button" class="pm-jump-btn" data-sol-jump="0.99727">วันดาราคติ 23h 56m</button>
+                <button type="button" class="pm-jump-btn" data-sol-jump="1">วันสุริยคติ 24h</button>
+              </div>
               <div class="pl-field">
                 <div class="pl-field-head"><label for="slSolarDayFrac">ความคืบหน้ารอบวัน</label><span class="pl-val" id="slSolarDayFracVal">15:36 น.</span></div>
                 <input type="range" id="slSolarDayFrac" min="0" max="1" step="0.01" value="0.65">
@@ -243,7 +247,6 @@
               </div>
               <div class="pm-readout-pill" id="pm1bPrecReadout">คาบส่าย 25,772 ปี • ใกล้ Polaris</div>
             </div>
-            <button type="button" class="pl-mini-btn" id="btnResetCam1B" data-webgl-only>รีเซ็ตมุมกล้อง 3 มิติ</button>
           </div>
 
           <!-- 2A: Inferior Planets -->
@@ -264,7 +267,6 @@
               <input type="range" id="slCfgOffset2A" min="-180" max="180" step="1" value="-22">
             </div>
             <div class="pm-readout-pill" id="pm2AReadout">มุมห่าง ε = 38.0° • ส่วนสว่าง 55%</div>
-            <button type="button" class="pl-mini-btn" id="btnResetCam2A" data-webgl-only>รีเซ็ตมุมกล้อง 3 มิติ</button>
           </div>
 
           <!-- 2B: Superior Planets -->
@@ -288,7 +290,6 @@
               <input type="range" id="slCfgOffset2B" min="-180" max="180" step="1" value="-45">
             </div>
             <div class="pm-readout-pill" id="pm2BReadout">เขต HZ ระบบสุริยะ: 0.95–1.67 AU</div>
-            <button type="button" class="pl-mini-btn" id="btnResetCam2B" data-webgl-only>รีเซ็ตมุมกล้อง 3 มิติ</button>
           </div>
 
           <!-- 3A: Synodic Period -->
@@ -306,7 +307,6 @@
               <input type="range" id="slSynDay3A" min="-200" max="850" step="2" value="110">
             </div>
             <div class="pm-readout-pill" id="pm3AReadout">S = 779.9 วัน • P = 687.0 วัน</div>
-            <button type="button" class="pl-mini-btn" id="btnResetCam3A" data-webgl-only>รีเซ็ตมุมกล้อง 3 มิติ</button>
           </div>
 
           <!-- 3B: Retrograde Loop -->
@@ -323,7 +323,6 @@
               <input type="range" id="slSynDay3B" min="-180" max="180" step="1" value="110">
             </div>
             <div class="pm-readout-pill" id="pm3BReadout">สถานะ: เดินหน้า (Prograde)</div>
-            <button type="button" class="pl-mini-btn" id="btnResetCam3B" data-webgl-only>รีเซ็ตมุมกล้อง 3 มิติ</button>
           </div>
 
           <!-- 4A: Kepler's Laws & Vis-Viva -->
@@ -342,7 +341,6 @@
               <input type="range" id="slOrbitM" min="0" max="360" step="1" value="65">
             </div>
             <div class="pm-readout-pill" id="pm4AReadout">P = 1.84 ปี • v = 24.3 km/s</div>
-            <button type="button" class="pl-mini-btn" id="btnResetCam4A" data-webgl-only>รีเซ็ตมุมกล้อง 3 มิติ</button>
           </div>
 
           <!-- 4B: Hohmann Transfer -->
@@ -363,7 +361,6 @@
               <input type="range" id="slHohProg" min="0" max="100" step="1" value="0">
             </div>
             <div class="pm-readout-pill" id="pm4BReadout">Δv รวม 5.59 km/s • 259 วัน</div>
-            <button type="button" class="pl-mini-btn" id="btnResetCam4B" data-webgl-only>รีเซ็ตมุมกล้อง 3 มิติ</button>
           </div>
         </div>
 
@@ -427,6 +424,8 @@
           <button type="button" class="pl-chip-btn" id="pmViewDiagramBtn" data-view-mode="diagram" aria-pressed="false">Diagram 2 มิติ</button>
           <button type="button" class="pl-chip-btn" id="pmViewCompareBtn" data-view-mode="compare" aria-pressed="false">จอคู่ 50:50</button>
           <span class="pl-sep" aria-hidden="true"></span>
+          <button type="button" class="pl-chip-btn" id="pmFollowEarthBtn" data-webgl-only aria-pressed="false" title="สลับมุมมองวงโคจรหรือซูมเกาะติดโลก">เกาะติดโลก</button>
+          <button type="button" class="pl-chip-btn" id="pmResetCamBtn" data-webgl-only title="รีเซ็ตมุมกล้อง 3 มิติ">รีเซ็ตกล้อง</button>
           <button type="button" class="pl-chip-btn" id="pmDisplayBtn" aria-expanded="false" aria-controls="pmDisplayPopover">แสดงผล</button>
         </div>
         <a class="pl-embed-open-btn" id="pmEmbedOpenBtn" target="_blank" rel="noopener">เปิดเต็มจอ</a>
@@ -603,7 +602,7 @@
 
   <script type="module">
     import { initAuroraSidebar, toggleColorMode } from './share/aurora-sidebar.js?v=10';
-    import { initPlanetaryMotionApp } from './js/app.js?v=3';
+    import { initPlanetaryMotionApp } from './js/app.js?v=4';
     initPlanetaryMotionApp({ initAuroraSidebar, toggleColorMode });
   </script>
 </body>

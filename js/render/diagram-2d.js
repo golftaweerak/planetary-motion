@@ -9,27 +9,28 @@ import {
   solveAxialSeasons,
   solveEquationOfTime,
   computeAnalemmaPoints,
-  solveSolarVsSidereal,
+  solveSolarSiderealAlignment,
   solveAxialPrecession,
   POLE_STARS,
   SEASON_MARKS,
   DEG2RAD
-} from '../core/physics-axial-time.js?v=3';
+} from '../core/physics-axial-time.js?v=4';
 import {
   SOLAR_HZ_BOUNDS,
   solvePlanetaryConfiguration,
-  computeSolarTrueScaleGeometry
-} from '../core/physics-configurations.js?v=3';
+  computeSolarTrueScaleGeometry,
+  computeSchematicBodyRadii
+} from '../core/physics-configurations.js?v=4';
 import {
   solveSynodicPeriod,
   computeRetrogradeTrack,
   solveSynodicAtDay
-} from '../core/physics-synodic-retrograde.js?v=3';
+} from '../core/physics-synodic-retrograde.js?v=4';
 import {
   solveOrbitState,
   computeEqualAreaSectors,
   solveHohmannTransfer
-} from '../core/physics-kepler.js?v=3';
+} from '../core/physics-kepler.js?v=4';
 import {
   drawCleanLabel,
   getCleanLabelColors,
@@ -190,14 +191,37 @@ function drawSlimArrow(ctx, x1, y1, x2, y2, color, lineWidth = 2, headLen = 9) {
   ctx.restore();
 }
 
-function flushLabelsGuarded(ctx, items, bounds, isDark, avoidCircles = []) {
+/**
+ * Filters out any projected/placed label whose bounding box intersects a visible DOM HUD card
+ * (e.g. #pmMechanismBar, #pmMissionHud, #pmMiniChartCard, #pmControlDock, #pmDayNightBar).
+ */
+export function filterLabelsOutsideRects(placedLabels, avoidRects = [], pad = 4) {
+  if (!Array.isArray(avoidRects) || avoidRects.length === 0) return placedLabels;
+  return placedLabels.filter((it) => {
+    const al = it.align ?? 'center';
+    const left = (al === 'left' ? it.sx : al === 'right' ? it.sx - it.w : it.sx - it.w * 0.5) - pad;
+    const right = left + it.w + pad * 2;
+    const top = it.sy - it.h * 0.5 - pad;
+    const bottom = it.sy + it.h * 0.5 + pad;
+    for (const r of avoidRects) {
+      if (!r || r.w < 4 || r.h < 4) continue;
+      if (right > r.x && left < r.x + r.w && bottom > r.y && top < r.y + r.h) {
+        return false;
+      }
+    }
+    return true;
+  });
+}
+
+function flushLabelsGuarded(ctx, items, bounds, isDark, avoidCircles = [], hudAvoidRects = []) {
   const p = getPalette(isDark);
   const labelColors = getCleanLabelColors(isDark, { halo: p.halo }, { halo: p.halo });
   const measured = items.map((it) => ({
     ...it,
     ...measureCleanLabel(ctx, it.text, { fontSize: it.fontSize ?? 10.5, tier: it.tier ?? 'primary', family: FONT_FAMILY })
   }));
-  const placed = labelCollisionGuard(measured, bounds, { minGap: 5, avoidCircles, dropSecondaryOnOverlap: true });
+  const placedRaw = labelCollisionGuard(measured, bounds, { minGap: 5, avoidCircles, dropSecondaryOnOverlap: true });
+  const placed = filterLabelsOutsideRects(placedRaw, hudAvoidRects, 3);
   for (const it of placed) {
     drawCleanLabel(ctx, it.text, it.sx, it.sy, bounds, {
       isDark,
@@ -349,6 +373,8 @@ export function renderDiagram2D(ctx, w, h, state, isDark = true) {
   const isCompact = w < 760 || h < 540;
   const isNarrow = w < 640;
   const isTrueScale = Boolean(state.trueScale);
+  const hudAvoid = Array.isArray(state._hudAvoidRects) ? state._hudAvoidRects : [];
+  const mechVisible = Boolean(state.layers?.showMechBar && !state._missionOpen && !isCompact);
   const bounds = { minX: 14, maxX: w - 14, minY: 120, maxY: h - (isCompact ? 132 : 84) };
 
   drawBackdrop(ctx, w, h, isDark);
@@ -413,9 +439,58 @@ export function renderDiagram2D(ctx, w, h, state, isDark = true) {
 
     if (showLabels) {
       labels.push({ text: 'ดวงอาทิตย์', sx: cx, sy: cy + (ts1a ? 24 : 38), fontSize: 10.5, tier: 'secondary', priority: 2 });
-      labels.push({ text: `โลก (${axial.dateTh})`, sx: ex, sy: ey + earthR + (ts1a ? 18 : 18), fontSize: 10.5, color: p.accent, priority: 1 });
+      labels.push({ text: `โลก (${axial.dateTh})`, sx: ex, sy: ey + earthR + 18, fontSize: 10.5, color: p.accent, priority: 1 });
       if (ts1a) labels.push({ text: 'สเกลจริง 1:1 (1 AU ≈ 107.4 D⊙ ≈ 11,741 D⊕)', sx: cx, sy: bounds.maxY - 6, fontSize: 10, color: isDark ? '#6ee7b7' : '#065f46', priority: 2 });
-      flushLabelsGuarded(ctx, labels, bounds, isDark, [{ x: cx, y: cy, r: ts1a ? 14 : 26 }, { x: ex, y: ey, r: Math.max(12, earthR + 4) }]);
+      flushLabelsGuarded(ctx, labels, bounds, isDark, [{ x: cx, y: cy, r: ts1a ? 14 : 26 }, { x: ex, y: ey, r: Math.max(12, earthR + 4) }], hudAvoid);
+    }
+
+    // Item #8: Side-View Earth Axial Inset (horizontal Sun rays from left, exact tilted day:night latitude chord!)
+    if (!isCompact) {
+      const card = { x: w - 210, y: 74, w: 192, h: 162 };
+      recordPmOverlayRect({ kind: 'hud', label: 'ภาพตัดขวางแกนเอียง', x: card.x, y: card.y, w: card.w, h: card.h });
+      ctx.save();
+      drawRoundedRect(ctx, card.x, card.y, card.w, card.h, 12);
+      ctx.fillStyle = isDark ? 'rgba(8, 16, 32, 0.97)' : 'rgba(248, 250, 252, 0.97)';
+      ctx.fill(); ctx.strokeStyle = p.cardBorder; ctx.lineWidth = 1.2; ctx.stroke();
+      ctx.font = `600 10.5px ${FONT_FAMILY}`; ctx.textAlign = 'center'; ctx.fillStyle = p.accent;
+      ctx.fillText('ภาพตัดขวางแกนเอียง', card.x + card.w * 0.5, card.y + 16);
+
+      const sCx = card.x + card.w * 0.56;
+      const sCy = card.y + card.h * 0.54;
+      const sR = 36;
+      for (const dy of [-22, 0, 22]) {
+        drawSlimArrow(ctx, card.x + 14, sCy + dy, sCx - sR - 10, sCy + dy, isDark ? 'rgba(253,224,71,0.65)' : 'rgba(180,83,9,0.65)', 1.2, 6);
+      }
+      const dRad = axial.declinationDeg * DEG2RAD;
+      ctx.fillStyle = isDark ? '#0f1f3d' : '#1e3a5f';
+      ctx.beginPath(); ctx.arc(sCx, sCy, sR, 0, Math.PI * 2); ctx.fill();
+      ctx.save();
+      ctx.beginPath(); ctx.arc(sCx, sCy, sR, 0, Math.PI * 2); ctx.clip();
+      ctx.fillStyle = isDark ? '#38bdf8' : '#0284c7';
+      ctx.fillRect(sCx - sR, sCy - sR, sR, sR * 2);
+      ctx.restore();
+
+      const axDx = -Math.sin(dRad);
+      const axDy = -Math.cos(dRad);
+      drawSlimArrow(ctx, sCx - axDx * sR * 1.25, sCy - axDy * sR * 1.25, sCx + axDx * sR * 1.38, sCy + axDy * sR * 1.38, isDark ? '#f8fafc' : '#0f172a', 1.6, 6);
+      const latR = axial.latDeg * DEG2RAD;
+      const offN = Math.sin(latR) * sR * 0.92;
+      const halfC = Math.cos(latR) * sR * 0.96;
+      const cX = sCx + axDx * offN;
+      const cY = sCy + axDy * offN;
+      const pX = Math.cos(dRad);
+      const pY = -Math.sin(dRad);
+      const x1 = cX - pX * halfC; const y1 = cY - pY * halfC;
+      const x2 = cX + pX * halfC; const y2 = cY + pY * halfC;
+      const dFrac = axial.dayHours / 24;
+      const mx = x1 + (x2 - x1) * dFrac; const my = y1 + (y2 - y1) * dFrac;
+      ctx.lineWidth = 3.8; ctx.lineCap = 'round';
+      ctx.strokeStyle = p.dayGold; ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(mx, my); ctx.stroke();
+      ctx.strokeStyle = p.nightBlue; ctx.beginPath(); ctx.moveTo(mx, my); ctx.lineTo(x2, y2); ctx.stroke();
+
+      ctx.font = `500 9.5px ${FONT_FAMILY}`; ctx.fillStyle = p.muted;
+      ctx.fillText(`δ = ${axial.declinationDeg >= 0 ? '+' : ''}${axial.declinationDeg.toFixed(1)}° • วัน ${axial.dayShort}`, card.x + card.w * 0.5, card.y + card.h - 10);
+      ctx.restore();
     }
     return;
   }
@@ -441,13 +516,13 @@ export function renderDiagram2D(ctx, w, h, state, isDark = true) {
 
       const labels = [];
       for (const ps of POLE_STARS) {
-        if (!['polaris', 'vega', 'thuban'].includes(ps.id)) continue;
         const a = (ps.cycleDeg - 90) * DEG2RAD;
         const sx = cx + coneR * Math.cos(a);
         const sy = cy - coneH + coneR * 0.30 * Math.sin(a);
-        ctx.fillStyle = ps.id === prec.nearestPoleStar.id ? (isDark ? '#fde047' : '#92400e') : p.muted;
-        ctx.beginPath(); ctx.arc(sx, sy, ps.id === prec.nearestPoleStar.id ? 5 : 3.2, 0, Math.PI * 2); ctx.fill();
-        if (showLabels) labels.push({ text: ps.nameEn, sx, sy: sy - 16, fontSize: 10, tier: 'secondary', color: ps.id === prec.nearestPoleStar.id ? (isDark ? '#fde047' : '#92400e') : p.muted, priority: 2 });
+        const active = ps.id === prec.nearestPoleStar.id;
+        ctx.fillStyle = active ? (isDark ? '#fde047' : '#92400e') : p.muted;
+        ctx.beginPath(); ctx.arc(sx, sy, active ? 5.2 : 3.2, 0, Math.PI * 2); ctx.fill();
+        if (showLabels) labels.push({ text: ps.nameEn, sx, sy: sy - 14, fontSize: 9.2, tier: 'secondary', color: active ? (isDark ? '#fde047' : '#92400e') : p.muted, priority: active ? 1 : 2 });
       }
 
       const aNow = (prec.precessionAngleDeg - 90) * DEG2RAD;
@@ -459,53 +534,61 @@ export function renderDiagram2D(ctx, w, h, state, isDark = true) {
       ctx.strokeStyle = p.muted; ctx.setLineDash([4, 4]);
       ctx.beginPath(); ctx.moveTo(cx, cy + 40); ctx.lineTo(cx, cy - coneH - 18); ctx.stroke(); ctx.setLineDash([]);
       if (showLabels) {
-        labels.push({ text: 'NEP', sx: cx, sy: cy - coneH - 28, fontSize: 10, tier: 'secondary', priority: 2 });
+        labels.push({ text: 'NEP', sx: cx, sy: cy - coneH - 36, fontSize: 9.8, tier: 'secondary', priority: 2 });
         labels.push({ text: `ค.ศ. ${prec.calendarYear} • ${prec.nearestPoleStar.nameEn}`, sx: cx, sy: cy + 88, fontSize: 11, color: p.accent, priority: 1 });
-        flushLabelsGuarded(ctx, labels, bounds, isDark, [{ x: cx, y: cy + 40, r: 32 }]);
+        flushLabelsGuarded(ctx, labels, bounds, isDark, [{ x: cx, y: cy + 40, r: 32 }], hudAvoid);
       }
       ctx.restore();
       return;
     }
 
-    const sol = solveSolarVsSidereal({ dayFraction: state.solarDayFrac, dayOfYear: state.dayOfYear });
+    // Item #6: Exact Solar vs Sidereal Day alignment diagram (Sun center, star ray, red pin, +0.986° arc)
+    const al = solveSolarSiderealAlignment(state.solarDayFrac);
     const leftCx = isCompact ? w * 0.5 : w * 0.36;
     const cy = h * 0.52;
-    const rE = isNarrow ? 26 : 34;
-    const sunX = leftCx - Math.min(w * 0.24, 175);
-    drawSunMarker(ctx, sunX, cy, 22, isDark);
+    const orbR = Math.min(isCompact ? w * 0.34 : w * 0.23, h * 0.26);
+    const rE = isNarrow ? 22 : 28;
+    const sunX = leftCx - orbR * 0.65;
+    drawSunMarker(ctx, sunX, cy, 20, isDark);
 
-    const e0x = leftCx; const e0y = cy + 34;
-    const f = Math.max(0, Math.min(1, sol.dayFraction || 0));
-    const e1x = leftCx + 68 * Math.max(0.15, f);
-    const e1y = cy + 34 - 84 * f;
+    const e0x = sunX + orbR;
+    const e0y = cy;
+    const orbRad = al.orbitVisDeg * DEG2RAD;
+    const e1x = sunX + orbR * Math.cos(orbRad);
+    const e1y = cy - orbR * Math.sin(orbRad);
     ctx.strokeStyle = p.orbit; ctx.setLineDash([5, 4]);
-    ctx.beginPath(); ctx.moveTo(e0x, e0y); ctx.quadraticCurveTo(leftCx + 42, cy - 2, e1x, e1y); ctx.stroke(); ctx.setLineDash([]);
+    ctx.beginPath(); ctx.arc(sunX, cy, orbR, -orbRad - 0.14, 0.14, false); ctx.stroke(); ctx.setLineDash([]);
 
-    ctx.globalAlpha = 0.45; ctx.fillStyle = p.earth;
-    ctx.beginPath(); ctx.arc(e0x, e0y, rE * 0.82, 0, Math.PI * 2); ctx.fill(); ctx.globalAlpha = 1;
+    ctx.globalAlpha = 0.35; ctx.fillStyle = p.earth;
+    ctx.beginPath(); ctx.arc(e0x, e0y, rE * 0.85, 0, Math.PI * 2); ctx.fill(); ctx.globalAlpha = 1;
     ctx.fillStyle = p.earth;
     ctx.beginPath(); ctx.arc(e1x, e1y, rE, 0, Math.PI * 2); ctx.fill();
-    // Live spinning meridian pointer driven by solarDayFrac
-    const spinAng = Math.PI + f * (Math.PI * 2 + 0.0172);
-    ctx.strokeStyle = '#fde047'; ctx.lineWidth = 2.0;
-    ctx.beginPath(); ctx.moveTo(e1x, e1y); ctx.lineTo(e1x + Math.cos(spinAng) * rE, e1y + Math.sin(spinAng) * rE); ctx.stroke();
 
-    drawSlimArrow(ctx, e1x, e1y, e1x - rE - 28, e1y, isDark ? '#7dd3fc' : '#0369a1', 1.8, 7);
+    ctx.strokeStyle = isDark ? '#34d399' : '#047857'; ctx.lineWidth = 1.6; ctx.setLineDash([5, 4]);
+    ctx.beginPath(); ctx.moveTo(e1x, e1y); ctx.lineTo(e1x - rE - 44, e1y); ctx.stroke(); ctx.setLineDash([]);
     const sd = Math.hypot(sunX - e1x, cy - e1y) || 1;
-    drawSlimArrow(ctx, e1x, e1y, e1x + ((sunX - e1x) / sd) * (rE + 30), e1y + ((cy - e1y) / sd) * (rE + 30), p.sun, 1.8, 7);
+    drawSlimArrow(ctx, e1x, e1y, e1x + ((sunX - e1x) / sd) * (rE + 44), e1y + ((cy - e1y) / sd) * (rE + 44), p.sun, 1.8, 7);
+    const merRad = Math.PI + al.meridianVisDeg * DEG2RAD;
+    const mx = e1x + Math.cos(merRad) * (rE + 26);
+    const my = e1y - Math.sin(merRad) * (rE + 26);
+    drawSlimArrow(ctx, e1x, e1y, mx, my, '#ef4444', 2.2, 7);
+    ctx.fillStyle = '#ef4444';
+    ctx.beginPath(); ctx.arc(e1x + Math.cos(merRad) * rE, e1y - Math.sin(merRad) * rE, 3.8, 0, Math.PI * 2); ctx.fill();
+
     if (showLabels) {
       flushLabelsGuarded(ctx, [
-        { text: 'ดาราคติ 360° (23h 56m)', sx: e1x - rE - 40, sy: e1y - 18, fontSize: 10, color: p.accent, priority: 1 },
-        { text: '+0.986° (+3m 56s)', sx: e1x + 12, sy: e1y + rE + 20, fontSize: 10, color: isDark ? '#fcd34d' : '#92400e', priority: 1 }
-      ], bounds, isDark, [{ x: e1x, y: e1y, r: rE + 4 }]);
+        { text: 'ดาวฤกษ์ไกล 360° (23h 56m)', sx: e1x - rE - 46, sy: e1y - 16, fontSize: 9.8, color: isDark ? '#6ee7b7' : '#065f46', priority: 1 },
+        { text: 'ดวงอาทิตย์ (+0.986°)', sx: sunX, sy: cy + 32, fontSize: 9.8, color: isDark ? '#fde047' : '#92400e', priority: 2 }
+      ], bounds, isDark, [{ x: e1x, y: e1y, r: rE + 4 }, { x: sunX, y: cy, r: 22 }], hudAvoid);
     }
 
     if (!isCompact) {
       const card = { x: w - 210, y: 74, w: 186, h: 196 };
-      recordPmOverlayRect({ kind: 'hud', text: 'อนาเลมมา (EoT vs δ)', x: card.x, y: card.y, w: card.w, h: card.h });
+      recordPmOverlayRect({ kind: 'hud', label: 'อนาเลมมา (EoT vs δ)', x: card.x, y: card.y, w: card.w, h: card.h });
       ctx.save();
       drawRoundedRect(ctx, card.x, card.y, card.w, card.h, 12);
-      ctx.fillStyle = p.cardBg; ctx.fill(); ctx.strokeStyle = p.cardBorder; ctx.lineWidth = 1.2; ctx.stroke();
+      ctx.fillStyle = isDark ? 'rgba(8, 16, 32, 0.97)' : 'rgba(248, 250, 252, 0.97)';
+      ctx.fill(); ctx.strokeStyle = p.cardBorder; ctx.lineWidth = 1.2; ctx.stroke();
       ctx.font = `600 10.5px ${FONT_FAMILY}`; ctx.textAlign = 'center'; ctx.fillStyle = p.accent;
       ctx.fillText('อนาเลมมา (EoT vs δ)', card.x + card.w * 0.5, card.y + 16);
       const pts = computeAnalemmaPoints({ tiltDeg: state.tiltDeg });
@@ -522,7 +605,7 @@ export function renderDiagram2D(ctx, w, h, state, isDark = true) {
       ctx.fillStyle = '#fb7185';
       ctx.beginPath(); ctx.arc(plotX(nowEot.eotMin), plotY(nowEot.declinationDeg), 4, 0, Math.PI * 2); ctx.fill();
       ctx.font = `500 9.5px ${FONT_FAMILY}`; ctx.fillStyle = p.muted;
-      ctx.fillText(`Δt = ${nowEot.eotMin >= 0 ? '+' : ''}${nowEot.eotMin.toFixed(1)} นาที (${sol.elapsedHours.toFixed(1)}h)`, card.x + card.w * 0.5, card.y + card.h - 12);
+      ctx.fillText(`Δt = ${nowEot.eotMin >= 0 ? '+' : ''}${nowEot.eotMin.toFixed(1)} นาที (${al.elapsedHours.toFixed(1)}h)`, card.x + card.w * 0.5, card.y + card.h - 12);
       ctx.restore();
     }
     return;
@@ -565,17 +648,19 @@ export function renderDiagram2D(ctx, w, h, state, isDark = true) {
       drawSlimArrow(ctx, ePt.x, ePt.y, pPt.x, pPt.y, isDark ? cfg.planet.colorDark : cfg.planet.colorLight, 2.0, 8);
     }
 
-    drawSunMarker(ctx, cx, cy, 16, isDark);
-    ctx.fillStyle = p.earth; ctx.beginPath(); ctx.arc(ePt.x, ePt.y, 7.5, 0, Math.PI * 2); ctx.fill();
+    const schem = computeSchematicBodyRadii(scale * 1.0, scale * cfg.planet.aAu);
+    drawSunMarker(ctx, cx, cy, isTrueScale ? Math.max(3, scale * 0.00465) : Math.max(6, Math.min(18, schem.sunVisualR * 0.65)), isDark);
+    ctx.fillStyle = p.earth; ctx.beginPath(); ctx.arc(ePt.x, ePt.y, isTrueScale ? 2.4 : Math.max(4.5, Math.min(8.5, schem.earthVisualR * 0.85)), 0, Math.PI * 2); ctx.fill();
     ctx.fillStyle = isDark ? cfg.planet.colorDark : cfg.planet.colorLight;
-    ctx.beginPath(); ctx.arc(pPt.x, pPt.y, isSup ? 8.5 : 7, 0, Math.PI * 2); ctx.fill();
+    ctx.beginPath(); ctx.arc(pPt.x, pPt.y, isTrueScale ? 2.8 : Math.max(5.5, Math.min(9.5, schem.planetVisualR * 0.9)), 0, Math.PI * 2); ctx.fill();
 
     if (showLabels) {
-      flushLabelsGuarded(ctx, [
+      const l2 = [
         { text: 'โลก', sx: ePt.x, sy: ePt.y + 18, fontSize: 10.5, priority: 1 },
-        { text: cfg.planet.nameTh, sx: pPt.x, sy: pPt.y - 18, fontSize: 10.5, color: isDark ? cfg.planet.colorDark : cfg.planet.colorLight, priority: 1 },
-        { text: `ε = ${cfg.elongDeg.toFixed(1)}° (${cfg.elongSignedDeg >= 0 ? 'E' : 'W'})`, sx: cx, sy: isCompact ? Math.min(h - 142, cy + scale * maxAu + 26) : h - 102, fontSize: 11, color: p.accent, priority: 1 }
-      ], bounds, isDark, [{ x: cx, y: cy, r: 18 }, { x: ePt.x, y: ePt.y, r: 10 }, { x: pPt.x, y: pPt.y, r: 11 }]);
+        { text: cfg.planet.nameTh, sx: pPt.x, sy: pPt.y - 18, fontSize: 10.5, color: isDark ? cfg.planet.colorDark : cfg.planet.colorLight, priority: 1 }
+      ];
+      if (!mechVisible) l2.push({ text: `ε = ${cfg.elongDeg.toFixed(1)}° (${cfg.elongSignedDeg >= 0 ? 'E' : 'W'})`, sx: cx, sy: Math.min(h - 142, cy + scale * maxAu + 26), fontSize: 11, color: p.accent, priority: 1 });
+      flushLabelsGuarded(ctx, l2, bounds, isDark, [{ x: cx, y: cy, r: 16 }, { x: ePt.x, y: ePt.y, r: 10 }, { x: pPt.x, y: pPt.y, r: 11 }], hudAvoid);
     }
 
     if (!isCompact || state.showMobileInset) {
@@ -625,11 +710,12 @@ export function renderDiagram2D(ctx, w, h, state, isDark = true) {
     ctx.beginPath(); ctx.arc(pPt.x, pPt.y, 8, 0, Math.PI * 2); ctx.fill();
 
     if (showLabels) {
-      flushLabelsGuarded(ctx, [
+      const l3 = [
         { text: 'โลก', sx: ePt.x, sy: ePt.y + 18, fontSize: 10, priority: 1 },
-        { text: syn.planet.nameTh, sx: pPt.x, sy: pPt.y - 18, fontSize: 10, priority: 1 },
-        ...(sub === '3A' ? [{ text: `S = ${solveSynodicPeriod(state.synodicPlanetId).synodicDays.toFixed(1)} วัน`, sx: cx, sy: isCompact ? Math.min(h - 142, cy + scale * maxAu + 26) : h - 102, fontSize: 11, color: p.accent, priority: 1 }] : [])
-      ], bounds, isDark, [{ x: cx, y: cy, r: 16 }, { x: ePt.x, y: ePt.y, r: 9 }, { x: pPt.x, y: pPt.y, r: 10 }]);
+        { text: syn.planet.nameTh, sx: pPt.x, sy: pPt.y - 18, fontSize: 10, priority: 1 }
+      ];
+      if (sub === '3A' && !mechVisible) l3.push({ text: `S = ${solveSynodicPeriod(state.synodicPlanetId).synodicDays.toFixed(1)} วัน`, sx: cx, sy: Math.min(h - 142, cy + scale * maxAu + 26), fontSize: 11, color: p.accent, priority: 1 });
+      flushLabelsGuarded(ctx, l3, bounds, isDark, [{ x: cx, y: cy, r: 16 }, { x: ePt.x, y: ePt.y, r: 9 }, { x: pPt.x, y: pPt.y, r: 10 }], hudAvoid);
     }
 
     if (sub === '3B' && (!isCompact || state.showMobileInset)) {
@@ -694,10 +780,11 @@ export function renderDiagram2D(ctx, w, h, state, isDark = true) {
       // Radially outward offset so velocity label never sits on top of planet or arrow shafts
       const rx = pPt.x - cx; const ry = pPt.y - cy;
       const rLen = Math.hypot(rx, ry) || 1;
-      flushLabelsGuarded(ctx, [
-        { text: `v = ${o.speedKms.toFixed(1)} km/s`, sx: pPt.x + (rx / rLen) * 38, sy: pPt.y + (ry / rLen) * 28, fontSize: 10.5, color: isDark ? '#6ee7b7' : '#065f46', priority: 1 },
-        { text: `P = ${o.periodYr.toFixed(2)} ปี • e = ${o.e.toFixed(2)}`, sx: w * 0.5, sy: isCompact ? Math.min(h - 142, cy + scale * maxR + 22) : h - 102, fontSize: 11, color: p.accent, priority: 1 }
-      ], bounds, isDark, [{ x: cx, y: cy, r: 18 }, { x: pPt.x, y: pPt.y, r: 14 }]);
+      const l4 = [
+        { text: `v = ${o.speedKms.toFixed(1)} km/s`, sx: pPt.x + (rx / rLen) * 38, sy: pPt.y + (ry / rLen) * 28, fontSize: 10.5, color: isDark ? '#6ee7b7' : '#065f46', priority: 1 }
+      ];
+      if (!mechVisible) l4.push({ text: `P = ${o.periodYr.toFixed(2)} ปี • e = ${o.e.toFixed(2)}`, sx: w * 0.5, sy: Math.min(h - 142, cy + scale * maxR + 22), fontSize: 11, color: p.accent, priority: 1 });
+      flushLabelsGuarded(ctx, l4, bounds, isDark, [{ x: cx, y: cy, r: 18 }, { x: pPt.x, y: pPt.y, r: 14 }], hudAvoid);
     }
     return;
   }
@@ -773,20 +860,38 @@ export function renderDiagram2D(ctx, w, h, state, isDark = true) {
   ctx.fillStyle = isDark ? hoh.to.colorDark : hoh.to.colorLight;
   ctx.beginPath(); ctx.arc(tPt.x, tPt.y, 8, 0, Math.PI * 2); ctx.fill();
 
+  // Item #9: Lead-angle arc α between departure ray and target planet t=0 ray
+  const leadR = Math.min(hoh.r1Au, hoh.r2Au) * scale * 0.58;
+  ctx.save();
+  ctx.strokeStyle = isDark ? 'rgba(251, 191, 36, 0.72)' : 'rgba(180, 83, 9, 0.68)';
+  ctx.lineWidth = 1.5;
+  ctx.beginPath();
+  const aStart = -hoh.depAngleRad;
+  const aEnd = -hoh.toLaunchAngleRad;
+  ctx.arc(cx, cy, leadR, aStart, aEnd, hoh.leadAngleDeg > 0);
+  ctx.stroke();
+  ctx.restore();
+
+  // Velocity-tangent rotated spacecraft arrow
+  ctx.save();
+  ctx.translate(scPt.x, scPt.y);
+  ctx.rotate(Math.atan2(-hoh.scVelDir.y, hoh.scVelDir.x));
   ctx.fillStyle = isDark ? '#fef08a' : '#92400e';
   ctx.beginPath();
-  ctx.moveTo(scPt.x, scPt.y - 6.5); ctx.lineTo(scPt.x + 6.5, scPt.y);
-  ctx.lineTo(scPt.x, scPt.y + 6.5); ctx.lineTo(scPt.x - 6.5, scPt.y);
+  ctx.moveTo(8.5, 0); ctx.lineTo(-5.5, -5.0); ctx.lineTo(-3.2, 0); ctx.lineTo(-5.5, 5.0);
   ctx.closePath(); ctx.fill();
+  ctx.restore();
 
   if (showLabels) {
-    const capY = isCompact ? Math.min(h - 142, cy + scale * maxR + 18) : h - 102;
-    flushLabelsGuarded(ctx, [
+    const midA = (hoh.depAngleRad + hoh.toLaunchAngleRad) * 0.5;
+    const l4b = [
       { text: 'โลก', sx: fPt.x, sy: fPt.y + 18, fontSize: 10, priority: 1 },
       { text: hoh.to.nameTh, sx: tPt.x, sy: tPt.y - 18, fontSize: 10, priority: 1 },
       { text: 'Δv₁', sx: dPt.x + 18, sy: dPt.y + 14, fontSize: 9.5, color: isDark ? '#6ee7b7' : '#065f46', priority: 2 },
       { text: 'Δv₂', sx: aPt.x - 18, sy: aPt.y - 14, fontSize: 9.5, color: isDark ? '#fda4af' : '#be123c', priority: 2 },
-      { text: `Δv = ${hoh.dvTotalKms.toFixed(2)} km/s • ${hoh.tTransDays.toFixed(0)} วัน • α = ${hoh.leadAngleDeg.toFixed(1)}°`, sx: cx, sy: capY, fontSize: 10.5, color: p.accent, priority: 1 }
-    ], bounds, isDark, [{ x: cx, y: cy, r: 16 }, { x: fPt.x, y: fPt.y, r: 9 }, { x: tPt.x, y: tPt.y, r: 10 }]);
+      { text: `α = ${hoh.leadAngleDeg.toFixed(1)}°`, sx: cx + (leadR + 18) * Math.cos(midA), sy: cy - (leadR + 18) * Math.sin(midA), fontSize: 9.5, color: isDark ? '#fcd34d' : '#92400e', priority: 2 }
+    ];
+    if (!mechVisible) l4b.push({ text: `Δv = ${hoh.dvTotalKms.toFixed(2)} km/s • ${hoh.tTransDays.toFixed(0)} วัน`, sx: cx, sy: Math.min(hoh.r2Au * scale + cy + 18, h - 142), fontSize: 10.5, color: p.accent, priority: 1 });
+    flushLabelsGuarded(ctx, l4b, bounds, isDark, [{ x: cx, y: cy, r: 16 }, { x: fPt.x, y: fPt.y, r: 9 }, { x: tPt.x, y: tPt.y, r: 10 }], hudAvoid);
   }
 }

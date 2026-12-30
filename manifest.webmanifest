@@ -1,0 +1,18 @@
+{
+  "name": "กลศาสตร์วงโคจร ฤดูกาล และดาวเคราะห์ปรากฏ",
+  "short_name": "กลศาสตร์วงโคจร",
+  "description": "ห้องปฏิบัติการจำลองกลศาสตร์วงโคจร ฤดูกาล วันสุริยคติ–ดาราคติ การส่ายแกนโลก ตำแหน่งปรากฏดาวเคราะห์ บ่วงถอยหลัง กฎเคปเลอร์ และวงโคจรถ่ายโอนโฮมันน์",
+  "start_url": "./",
+  "display": "standalone",
+  "background_color": "#060b19",
+  "theme_color": "#060b19",
+  "lang": "th",
+  "icons": [
+    {
+      "src": "./assets/icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}

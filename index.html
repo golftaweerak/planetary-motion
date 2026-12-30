@@ -1,0 +1,579 @@
+<!doctype html>
+<html lang="th" class="dark" data-color-mode="dark" data-sim-category="astronomy">
+
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="color-scheme" content="light dark">
+  <meta name="theme-color" content="#060b19">
+  <meta name="description" content="ห้องปฏิบัติการจำลองกลศาสตร์วงโคจร ฤดูกาล วันสุริยคติ–ดาราคติ การส่ายแกนโลก ตำแหน่งปรากฏดาวเคราะห์ บ่วงถอยหลัง กฎเคปเลอร์ และวงโคจรถ่ายโอนโฮมันน์">
+  <title>กลศาสตร์วงโคจร — Planetary Motion Lab</title>
+  <link rel="manifest" href="./manifest.webmanifest">
+  <link rel="icon" type="image/svg+xml" href="./assets/icon.svg">
+  <link rel="stylesheet" href="./share/aurora-shell.css?v=10">
+  <link rel="stylesheet" href="./share/physics-lab-shell.css?v=10">
+  <link rel="stylesheet" href="./styles/main.css?v=1">
+</head>
+
+<body class="pl-stage-view">
+  <a href="#panelStage" class="gg-skip-link">ข้ามไปยังภาพจำลอง</a>
+  <header class="app-header gg-topbar">
+    <div class="gg-topbar-left">
+      <button type="button" id="ggSidebarToggleBtn" class="gg-menu-pill" aria-expanded="true"
+        aria-controls="controlSidebar" aria-label="ตั้งค่า" title="ตั้งค่า">
+        <svg class="gg-svg-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+          stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <line x1="4" y1="6" x2="20" y2="6"></line>
+          <line x1="4" y1="12" x2="20" y2="12"></line>
+          <line x1="4" y1="18" x2="20" y2="18"></line>
+        </svg>
+        <span class="gg-sr-only">ตั้งค่า</span>
+      </button>
+
+      <a href="./" class="gg-brand-title gg-brand-link">
+        <svg class="gg-brand-svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+          stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <circle cx="12" cy="12" r="3.5"></circle>
+          <ellipse cx="12" cy="12" rx="10" ry="4.4" transform="rotate(-18 12 12)"></ellipse>
+          <circle cx="20" cy="9" r="1.4" fill="currentColor"></circle>
+        </svg>
+        <span class="brand-title">กลศาสตร์วงโคจร</span>
+      </a>
+    </div>
+
+    <nav class="main-tabs gg-main-tabs" role="tablist" aria-label="โหมดการทดลอง">
+      <button type="button" class="tab-btn" role="tab" id="tabBtnMode1" aria-selected="true" data-mode="mode1">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" aria-hidden="true">
+          <circle cx="12" cy="12" r="5"></circle>
+          <path d="M12 2v3M12 19v3M2 12h3M19 12h3M8 3l8 18"></path>
+        </svg>
+        <span class="gg-tab-label-desktop">ฤดูกาล &amp; ระบบเวลา</span>
+        <span class="gg-tab-label-mobile">ฤดูกาล</span>
+      </button>
+      <button type="button" class="tab-btn" role="tab" id="tabBtnMode2" aria-selected="false" data-mode="mode2">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" aria-hidden="true">
+          <circle cx="12" cy="12" r="3"></circle>
+          <circle cx="12" cy="12" r="8"></circle>
+          <circle cx="19" cy="9" r="1.5" fill="currentColor"></circle>
+        </svg>
+        <span class="gg-tab-label-desktop">ตำแหน่งปรากฏ &amp; มุมห่าง</span>
+        <span class="gg-tab-label-mobile">มุมห่าง</span>
+      </button>
+      <button type="button" class="tab-btn" role="tab" id="tabBtnMode3" aria-selected="false" data-mode="mode3">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" aria-hidden="true">
+          <path d="M3 16c4-8 10-8 12-2s-4 4-4-2 6-6 10-2"></path>
+        </svg>
+        <span class="gg-tab-label-desktop">ซินอดิก &amp; ถอยหลัง</span>
+        <span class="gg-tab-label-mobile">ถอยหลัง</span>
+      </button>
+      <button type="button" class="tab-btn" role="tab" id="tabBtnMode4" aria-selected="false" data-mode="mode4">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" aria-hidden="true">
+          <ellipse cx="12" cy="12" rx="10" ry="6"></ellipse>
+          <circle cx="8" cy="12" r="2.2" fill="currentColor"></circle>
+        </svg>
+        <span class="gg-tab-label-desktop">เคปเลอร์ &amp; โฮมันน์</span>
+        <span class="gg-tab-label-mobile">เคปเลอร์</span>
+      </button>
+      <button type="button" class="tab-btn" role="tab" id="tabBtnCharts" aria-selected="false" data-mode="charts">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" aria-hidden="true">
+          <path d="M3 3v18h18"></path>
+          <path d="m7 15 4-4 4 3 5-7"></path>
+        </svg>
+        <span class="gg-tab-label-desktop">กราฟวิเคราะห์สด</span>
+        <span class="gg-tab-label-mobile">กราฟ</span>
+      </button>
+    </nav>
+
+    <div class="gg-topbar-right header-actions">
+      <button type="button" id="nightVisionBtn" class="gg-icon-btn" hidden data-disable-night-vision="true"
+        aria-hidden="true" tabindex="-1" aria-label="โหมดไฟฉายสีแดง">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <circle cx="12" cy="12" r="3"></circle>
+        </svg>
+      </button>
+
+      <button type="button" id="ggColorModeBtn" class="gg-icon-btn" aria-label="สลับโหมดสว่างหรือมืด" title="สลับโหมดสว่าง/มืด">
+        <svg class="gg-theme-icon-sun gg-svg-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+          stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <circle cx="12" cy="12" r="4"></circle>
+          <path d="M12 2v2M12 20v2m-7.07-14.93 1.41 1.41m11.32 11.32 1.41 1.41M2 12h2m16 0h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"></path>
+        </svg>
+        <svg class="gg-theme-icon-moon gg-svg-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+          stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"></path>
+        </svg>
+      </button>
+
+      <button type="button" class="gg-icon-btn" id="ggFullscreenBtn" aria-label="ขยายเต็มจอ" aria-pressed="false" title="ขยายเต็มจอ (F)">
+        <svg class="gg-svg-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+          stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M8 3H5a2 2 0 0 0-2 2v3"></path>
+          <path d="M21 8V5a2 2 0 0 0-2-2h-3"></path>
+          <path d="M3 16v3a2 2 0 0 0 2 2h3"></path>
+          <path d="M16 21h3a2 2 0 0 0 2-2v-3"></path>
+        </svg>
+      </button>
+
+      <button type="button" class="gg-icon-btn" id="openGuideBtn" aria-label="เปิดคู่มือการใช้งาน" title="คู่มือสรุปบทเรียน">
+        <svg class="gg-svg-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+          stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <circle cx="12" cy="12" r="10"></circle>
+          <path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"></path>
+          <path d="M12 17h.01"></path>
+        </svg>
+      </button>
+    </div>
+  </header>
+
+  <aside id="controlSidebar" class="gg-aurora-sidebar" aria-label="แผงควบคุมกลศาสตร์วงโคจร">
+    <div class="gg-aurora-surface">
+      <div class="gg-aurora-glow" aria-hidden="true"></div>
+      <div class="gg-sidebar-header">
+        <h2 class="gg-sidebar-title">ควบคุมการทดลอง</h2>
+        <button type="button" id="ggSidebarCloseBtn" class="gg-icon-btn" aria-label="ปิดแผงควบคุม">
+          <svg class="gg-svg-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+            <path d="M18 6 6 18M6 6l12 12"></path>
+          </svg>
+        </button>
+      </div>
+      <div class="gg-sidebar-body">
+        <div class="pl-sb-tabs" role="tablist" aria-label="แท็บย่อยแผงควบคุม">
+          <button type="button" class="pl-sb-tab is-active" data-sb-tab="params" role="tab" aria-selected="true">ตัวแปร</button>
+          <button type="button" class="pl-sb-tab" data-sb-tab="discover" role="tab" aria-selected="false">ภารกิจ</button>
+          <button type="button" class="pl-sb-tab" data-sb-tab="layers" role="tab" aria-selected="false">แสดงผล</button>
+        </div>
+
+        <div class="pl-sb-pane" data-sb-pane="params">
+          <label class="pl-show-all-row" for="chkShowAllParams">
+            <span>เปิดทุกตัวแปร</span>
+            <input type="checkbox" id="chkShowAllParams">
+          </label>
+
+          <div class="pl-glossary-row" aria-label="คำศัพท์ดาราศาสตร์สำคัญ">
+            <button type="button" class="pl-term-chip" data-term="AxialParallelism">แกนขนาน</button>
+            <button type="button" class="pl-term-chip" data-term="SolarSiderealDay">สุริยคติ/ดาราคติ</button>
+            <button type="button" class="pl-term-chip" data-term="AxialPrecession">ส่ายแกนโลก</button>
+            <button type="button" class="pl-term-chip" data-term="Elongation">มุมห่าง</button>
+            <button type="button" class="pl-term-chip" data-term="HabitableZone">เขต HZ</button>
+            <button type="button" class="pl-term-chip" data-term="SynodicPeriod">ซินอดิก</button>
+            <button type="button" class="pl-term-chip" data-term="KeplerVisViva">Vis-Viva</button>
+          </div>
+
+          <div class="pl-charts-param-wrap" id="pmChartsParamWrap" hidden>
+            <div class="pl-field-head" style="margin-top:4px;margin-bottom:2px;">
+              <span style="font-size:0.75rem;color:var(--text-muted);font-weight:600;">เลือกหมวดวิเคราะห์บนกราฟ:</span>
+            </div>
+            <div class="pl-seg pl-charts-param-switch" id="pmChartsParamSwitch" hidden role="group" aria-label="เลือกหัวข้อตัวแปรสำหรับกราฟ">
+              <button type="button" class="pl-seg-btn is-active" data-chart-param="1A">ฤดูกาล</button>
+              <button type="button" class="pl-seg-btn" data-chart-param="2A">มุมห่าง</button>
+              <button type="button" class="pl-seg-btn" data-chart-param="3A">ถอยหลัง</button>
+              <button type="button" class="pl-seg-btn" data-chart-param="4A">เคปเลอร์</button>
+            </div>
+          </div>
+
+          <!-- 1A: Axial Parallelism & Day/Night -->
+          <div class="gg-rpg-card pl-card pl-subview-group" data-param-subview="1A">
+            <h3 class="pl-card-title">แกนขนาน &amp; กลางวัน–กลางคืน</h3>
+            <div class="pm-jump-row">
+              <button type="button" class="pm-jump-btn" data-day-jump="79">20 มี.ค.</button>
+              <button type="button" class="pm-jump-btn" data-day-jump="172">21 มิ.ย.</button>
+              <button type="button" class="pm-jump-btn" data-day-jump="266">23 ก.ย.</button>
+              <button type="button" class="pm-jump-btn" data-day-jump="355">21 ธ.ค.</button>
+            </div>
+            <div class="pl-field">
+              <div class="pl-field-head"><label for="slDayOfYear">วันในปี (<span data-latex="d">d</span>)</label><span class="pl-val" id="slDayOfYearVal">20 มี.ค. (79)</span></div>
+              <input type="range" id="slDayOfYear" min="1" max="365" step="1" value="79">
+            </div>
+            <div class="pl-field">
+              <div class="pl-field-head"><label for="slLatDeg">ละติจูดผู้สังเกต (<span data-latex="\phi">φ</span>)</label><span class="pl-val" id="slLatDegVal">15°N</span></div>
+              <input type="range" id="slLatDeg" min="-90" max="90" step="1" value="15">
+            </div>
+            <div class="pm-split-summary">
+              <div class="pm-split-labels">
+                <span id="sbNightLabel">กลางคืน 12 ชม. 00 นาที</span>
+                <span id="sbDayLabel">กลางวัน 12 ชม. 00 นาที</span>
+              </div>
+              <div class="pm-split-bar-track">
+                <div class="pm-split-night" id="sbNightBar" style="width:50%;"></div>
+                <div class="pm-split-day" id="sbDayBar" style="width:50%;"></div>
+              </div>
+            </div>
+            <details class="pl-advanced-details" data-adv-group="1A">
+              <summary><span>+ ปัจจัยเพิ่มเติม (2)</span><span class="pl-adv-badge" hidden></span></summary>
+              <div class="pl-advanced-body">
+                <div class="pl-field">
+                  <div class="pl-field-head"><div class="pl-label-wrap"><label for="slTiltDeg">ความเอียงแกนหมุน (<span data-latex="\varepsilon">ε</span>)</label><button type="button" class="pl-term-btn" data-term="AxialParallelism" aria-label="คำอธิบายความขนานแกนหมุน">?</button></div><span class="pl-val" id="slTiltDegVal">23.44°</span></div>
+                  <input type="range" id="slTiltDeg" min="0" max="180" step="0.5" value="23.44">
+                </div>
+                <div class="pl-seg">
+                  <button type="button" class="pl-seg-btn" data-tilt-preset="0.03">พุธ 0.03°</button>
+                  <button type="button" class="pl-seg-btn is-active" data-tilt-preset="23.44">โลก 23.44°</button>
+                  <button type="button" class="pl-seg-btn" data-tilt-preset="25.19">อังคาร 25.19°</button>
+                  <button type="button" class="pl-seg-btn" data-tilt-preset="97.77">ยูเรนัส 97.8°</button>
+                  <button type="button" class="pl-seg-btn" data-tilt-preset="177.36">ศุกร์ 177.4°</button>
+                </div>
+              </div>
+            </details>
+            <button type="button" class="pl-mini-btn" id="btnResetCam1" data-webgl-only>รีเซ็ตมุมกล้อง 3 มิติ</button>
+          </div>
+
+          <!-- 1B: Solar vs Sidereal Day & Axial Precession -->
+          <div class="gg-rpg-card pl-card pl-subview-group" data-param-subview="1B" hidden>
+            <h3 class="pl-card-title">ระบบเวลา &amp; การส่ายแกนโลก</h3>
+            <div class="pl-seg">
+              <button type="button" class="pl-seg-btn is-active" data-1b-kind="solar-sidereal">วันสุริยคติ–ดาราคติ</button>
+              <button type="button" class="pl-seg-btn" data-1b-kind="precession">การส่ายแกนโลก</button>
+            </div>
+            <div id="pm1bSolarBox">
+              <div class="pl-field">
+                <div class="pl-field-head"><label for="slSolarDayFrac">ความคืบหน้ารอบวัน</label><span class="pl-val" id="slSolarDayFracVal">15:36 น.</span></div>
+                <input type="range" id="slSolarDayFrac" min="0" max="1" step="0.01" value="0.65">
+              </div>
+              <div class="pm-readout-pill" id="pm1bSolarReadout">วันดาราคติ 23 ชม. 56 นาที 4 วิ • ต่าง 3 นาที 56 วิ</div>
+            </div>
+            <div id="pm1bPrecBox" hidden>
+              <div class="pm-jump-row">
+                <button type="button" class="pm-jump-btn" data-prec-jump="0">Polaris (ปัจจุบัน)</button>
+                <button type="button" class="pm-jump-btn" data-prec-jump="-4800">Thuban (−4800)</button>
+                <button type="button" class="pm-jump-btn" data-prec-jump="12000">Vega (+12000)</button>
+              </div>
+              <div class="pl-field">
+                <div class="pl-field-head"><label for="slPrecYears">เวลาเทียบ ค.ศ. 2000</label><span class="pl-val" id="slPrecYearsVal">0 ปี</span></div>
+                <input type="range" id="slPrecYears" min="-13000" max="26000" step="200" value="0">
+              </div>
+              <div class="pm-readout-pill" id="pm1bPrecReadout">คาบส่าย 25,772 ปี • ใกล้ Polaris</div>
+            </div>
+            <button type="button" class="pl-mini-btn" id="btnResetCam1B" data-webgl-only>รีเซ็ตมุมกล้อง 3 มิติ</button>
+          </div>
+
+          <!-- 2A: Inferior Planets -->
+          <div class="gg-rpg-card pl-card pl-subview-group" data-param-subview="2A" hidden>
+            <h3 class="pl-card-title">ดาวเคราะห์วงใน (พุธ / ศุกร์)</h3>
+            <div class="pl-seg">
+              <button type="button" class="pl-seg-btn" data-cfg-planet="mercury">ดาวพุธ</button>
+              <button type="button" class="pl-seg-btn is-active" data-cfg-planet="venus">ดาวศุกร์</button>
+            </div>
+            <div class="pm-jump-row">
+              <button type="button" class="pm-jump-btn" data-cfg-snap="inferior-conjunction">ร่วมทิศวงใน</button>
+              <button type="button" class="pm-jump-btn" data-cfg-snap="greatest-east">มุมห่าง E สูงสุด</button>
+              <button type="button" class="pm-jump-btn" data-cfg-snap="greatest-west">มุมห่าง W สูงสุด</button>
+              <button type="button" class="pm-jump-btn" data-cfg-snap="superior-conjunction">ร่วมทิศวงนอก</button>
+            </div>
+            <div class="pl-field">
+              <div class="pl-field-head"><label for="slCfgOffset2A">มุมเฟสวงโคจรเทียบโลก</label><span class="pl-val" id="slCfgOffset2AVal">-22°</span></div>
+              <input type="range" id="slCfgOffset2A" min="-180" max="180" step="1" value="-22">
+            </div>
+            <div class="pm-readout-pill" id="pm2AReadout">มุมห่าง ε = 38.0° • ส่วนสว่าง 55%</div>
+            <button type="button" class="pl-mini-btn" id="btnResetCam2A" data-webgl-only>รีเซ็ตมุมกล้อง 3 มิติ</button>
+          </div>
+
+          <!-- 2B: Superior Planets -->
+          <div class="gg-rpg-card pl-card pl-subview-group" data-param-subview="2B" hidden>
+            <h3 class="pl-card-title">ดาวเคราะห์วงนอก (อังคาร–เนปจูน)</h3>
+            <div class="pl-seg">
+              <button type="button" class="pl-seg-btn is-active" data-cfg-planet="mars">อังคาร</button>
+              <button type="button" class="pl-seg-btn" data-cfg-planet="jupiter">พฤหัสฯ</button>
+              <button type="button" class="pl-seg-btn" data-cfg-planet="saturn">เสาร์</button>
+              <button type="button" class="pl-seg-btn" data-cfg-planet="uranus">ยูเรนัส</button>
+              <button type="button" class="pl-seg-btn" data-cfg-planet="neptune">เนปจูน</button>
+            </div>
+            <div class="pm-jump-row">
+              <button type="button" class="pm-jump-btn" data-cfg-snap="opposition">Opposition</button>
+              <button type="button" class="pm-jump-btn" data-cfg-snap="east-quadrature">ตั้งฉาก E</button>
+              <button type="button" class="pm-jump-btn" data-cfg-snap="west-quadrature">ตั้งฉาก W</button>
+              <button type="button" class="pm-jump-btn" data-cfg-snap="conjunction">Conjunction</button>
+            </div>
+            <div class="pl-field">
+              <div class="pl-field-head"><label for="slCfgOffset2B">มุมเฟสวงโคจรเทียบโลก</label><span class="pl-val" id="slCfgOffset2BVal">-45°</span></div>
+              <input type="range" id="slCfgOffset2B" min="-180" max="180" step="1" value="-45">
+            </div>
+            <div class="pm-readout-pill" id="pm2BReadout">เขต HZ ระบบสุริยะ: 0.95–1.67 AU</div>
+            <button type="button" class="pl-mini-btn" id="btnResetCam2B" data-webgl-only>รีเซ็ตมุมกล้อง 3 มิติ</button>
+          </div>
+
+          <!-- 3A: Synodic Period -->
+          <div class="gg-rpg-card pl-card pl-subview-group" data-param-subview="3A" hidden>
+            <h3 class="pl-card-title">คาบดาราคติ vs คาบซินอดิก</h3>
+            <div class="pl-seg">
+              <button type="button" class="pl-seg-btn" data-syn-planet="mercury">พุธ</button>
+              <button type="button" class="pl-seg-btn" data-syn-planet="venus">ศุกร์</button>
+              <button type="button" class="pl-seg-btn is-active" data-syn-planet="mars">อังคาร</button>
+              <button type="button" class="pl-seg-btn" data-syn-planet="jupiter">พฤหัสฯ</button>
+              <button type="button" class="pl-seg-btn" data-syn-planet="saturn">เสาร์</button>
+            </div>
+            <div class="pl-field">
+              <div class="pl-field-head"><label for="slSynDay3A">วันเทียบการเรียงตัว</label><span class="pl-val" id="slSynDay3AVal">110 วัน</span></div>
+              <input type="range" id="slSynDay3A" min="-200" max="850" step="2" value="110">
+            </div>
+            <div class="pm-readout-pill" id="pm3AReadout">S = 779.9 วัน • P = 687.0 วัน</div>
+            <button type="button" class="pl-mini-btn" id="btnResetCam3A" data-webgl-only>รีเซ็ตมุมกล้อง 3 มิติ</button>
+          </div>
+
+          <!-- 3B: Retrograde Loop -->
+          <div class="gg-rpg-card pl-card pl-subview-group" data-param-subview="3B" hidden>
+            <h3 class="pl-card-title">บ่วงถอยหลังบนแถบจักรราศี</h3>
+            <div class="pl-seg">
+              <button type="button" class="pl-seg-btn" data-syn-planet="venus">ศุกร์</button>
+              <button type="button" class="pl-seg-btn is-active" data-syn-planet="mars">อังคาร</button>
+              <button type="button" class="pl-seg-btn" data-syn-planet="jupiter">พฤหัสฯ</button>
+              <button type="button" class="pl-seg-btn" data-syn-planet="saturn">เสาร์</button>
+            </div>
+            <div class="pl-field">
+              <div class="pl-field-head"><label for="slSynDay3B">วันเทียบ Opposition</label><span class="pl-val" id="slSynDay3BVal">+110 วัน</span></div>
+              <input type="range" id="slSynDay3B" min="-180" max="180" step="1" value="110">
+            </div>
+            <div class="pm-readout-pill" id="pm3BReadout">สถานะ: เดินหน้า (Prograde)</div>
+            <button type="button" class="pl-mini-btn" id="btnResetCam3B" data-webgl-only>รีเซ็ตมุมกล้อง 3 มิติ</button>
+          </div>
+
+          <!-- 4A: Kepler's Laws & Vis-Viva -->
+          <div class="gg-rpg-card pl-card pl-subview-group" data-param-subview="4A" hidden>
+            <h3 class="pl-card-title">กฎเคปเลอร์ &amp; พื้นที่กวาดเท่า</h3>
+            <div class="pl-field">
+              <div class="pl-field-head"><label for="slOrbitA">กึ่งแกนเอก (<span data-latex="a">a</span>)</label><span class="pl-val" id="slOrbitAVal">1.50 AU</span></div>
+              <input type="range" id="slOrbitA" min="0.4" max="5.5" step="0.05" value="1.5">
+            </div>
+            <div class="pl-field">
+              <div class="pl-field-head"><label for="slOrbitE">ความรีวงโคจร (<span data-latex="e">e</span>)</label><span class="pl-val" id="slOrbitEVal">0.35</span></div>
+              <input type="range" id="slOrbitE" min="0" max="0.82" step="0.01" value="0.35">
+            </div>
+            <div class="pl-field">
+              <div class="pl-field-head"><label for="slOrbitM">มุมเฉลี่ย (<span data-latex="M">M</span>)</label><span class="pl-val" id="slOrbitMVal">65°</span></div>
+              <input type="range" id="slOrbitM" min="0" max="360" step="1" value="65">
+            </div>
+            <div class="pm-readout-pill" id="pm4AReadout">P = 1.84 ปี • v = 24.3 km/s</div>
+            <button type="button" class="pl-mini-btn" id="btnResetCam4A" data-webgl-only>รีเซ็ตมุมกล้อง 3 มิติ</button>
+          </div>
+
+          <!-- 4B: Hohmann Transfer -->
+          <div class="gg-rpg-card pl-card pl-subview-group" data-param-subview="4B" hidden>
+            <h3 class="pl-card-title">วงโคจรถ่ายโอนโฮมันน์</h3>
+            <div class="pl-seg">
+              <button type="button" class="pl-seg-btn" data-hoh-target="mercury">พุธ</button>
+              <button type="button" class="pl-seg-btn" data-hoh-target="venus">ศุกร์</button>
+              <button type="button" class="pl-seg-btn is-active" data-hoh-target="mars">อังคาร</button>
+              <button type="button" class="pl-seg-btn" data-hoh-target="jupiter">พฤหัสฯ</button>
+            </div>
+            <div class="pl-field">
+              <div class="pl-field-head"><label for="slHohProg">ความคืบหน้าเดินทาง</label><span class="pl-val" id="slHohProgVal">0%</span></div>
+              <input type="range" id="slHohProg" min="0" max="100" step="1" value="0">
+            </div>
+            <div class="pm-readout-pill" id="pm4BReadout">Δv รวม 5.59 km/s • 259 วัน</div>
+            <button type="button" class="pl-mini-btn" id="btnResetCam4B" data-webgl-only>รีเซ็ตมุมกล้อง 3 มิติ</button>
+          </div>
+        </div>
+
+        <div class="pl-sb-pane" data-sb-pane="discover" hidden>
+          <div class="gg-rpg-card pl-card">
+            <h3 class="pl-card-title">ภารกิจทดลองอัตโนมัติ (8 ภารกิจ)</h3>
+            <div class="pl-mission-progress" id="pmMissionProgress">ภารกิจสำเร็จ 0/8</div>
+            <div id="pmMissionList"></div>
+          </div>
+          <div class="gg-rpg-card pl-card">
+            <h3 class="pl-card-title">กรณีศึกษาด่วน (10 กรณี)</h3>
+            <div id="pmScenarioList"></div>
+          </div>
+        </div>
+
+        <div class="pl-sb-pane" data-sb-pane="layers" hidden>
+          <div class="gg-rpg-card pl-card">
+            <h3 class="pl-card-title">เลเยอร์ภาพและป้ายกำกับ</h3>
+            <label class="pl-switch-row" for="chkShowHz">
+              <span>เขตเอื้อชีวิตระบบสุริยะ (0.95–1.67 AU)</span>
+              <input type="checkbox" id="chkShowHz" checked>
+            </label>
+            <label class="pl-switch-row" for="chkShowVectors">
+              <span>เวกเตอร์สายตา / ความเร็ว / แรง</span>
+              <input type="checkbox" id="chkShowVectors" checked>
+            </label>
+            <label class="pl-switch-row" for="chkShowLabels">
+              <span>ป้ายกำกับบนภาพ</span>
+              <input type="checkbox" id="chkShowLabels" checked>
+            </label>
+            <label class="pl-switch-row" for="chkShowMechBar">
+              <span>กล่องสรุปกลไก</span>
+              <input type="checkbox" id="chkShowMechBar" checked>
+            </label>
+          </div>
+        </div>
+
+        <div id="ggLabSwitcherSlot" class="gg-lab-switcher-slot"></div>
+      </div>
+    </div>
+  </aside>
+
+  <main class="gg-workspace-main">
+    <section id="panelStage" class="pl-stage-panel" aria-label="พื้นที่จำลองกลศาสตร์วงโคจร 3 มิติ">
+      <div class="pl-canvas-wrap">
+        <canvas id="pmCanvas" class="pl-canvas" tabindex="0" aria-label="ภาพจำลองกลศาสตร์วงโคจร 3 มิติ"></canvas>
+      </div>
+
+      <div class="pl-stage-top">
+        <div class="pl-toolbar-pill pl-subview-bar" id="pmSubViewBar" role="group" aria-label="มุมมองย่อย"></div>
+        <div class="pl-toolbar-pill pl-view-pill" role="group" aria-label="รูปแบบการแสดงภาพ">
+          <button type="button" class="pl-chip-btn is-active" id="pmView3dBtn" data-view-mode="3d" aria-pressed="true">3 มิติ</button>
+          <button type="button" class="pl-chip-btn" id="pmViewDiagramBtn" data-view-mode="diagram" aria-pressed="false">Diagram 2 มิติ</button>
+          <button type="button" class="pl-chip-btn" id="pmViewCompareBtn" data-view-mode="compare" aria-pressed="false">จอคู่ 50:50</button>
+          <span class="pl-sep" aria-hidden="true"></span>
+          <button type="button" class="pl-chip-btn" id="pmDisplayBtn" aria-expanded="false" aria-controls="pmDisplayPopover">แสดงผล</button>
+        </div>
+        <a class="pl-embed-open-btn" id="pmEmbedOpenBtn" target="_blank" rel="noopener">เปิดเต็มจอ</a>
+      </div>
+
+      <aside class="pl-mech-bar" id="pmMechanismBar" aria-live="polite">
+        <div class="pl-mech-head">
+          <strong id="pmMechTitle">แกนขนาน &amp; กลางวัน–กลางคืน</strong>
+          <button type="button" class="pl-mini-btn" id="pmMechCloseBtn" aria-label="ซ่อนสรุปกลไก">ซ่อน</button>
+        </div>
+        <div id="pmMechFormula" class="pl-mech-formula"></div>
+        <div id="pmMechBody">ปรับวันในปีและละติจูดเพื่อสังเกตความยาวกลางวัน–กลางคืน</div>
+      </aside>
+
+      <aside class="pl-mission-hud" id="pmMissionHud" hidden aria-live="polite">
+        <div class="pl-mech-head">
+          <div><strong id="pmMissionHudTitle">ภารกิจ</strong><span class="pl-mission-badge" id="pmMissionHudBadge">ขั้นตอนย่อย 0/2</span></div>
+          <button type="button" class="pl-mini-btn" id="pmMissionHudCloseBtn">ปิด</button>
+        </div>
+        <p class="pl-mission-goal" id="pmMissionHudGoal"></p>
+        <ul class="pl-mission-checks" id="pmMissionHudChecks"></ul>
+        <div class="pl-mission-hint" id="pmMissionHudHint" hidden></div>
+        <p class="pl-mission-explain" id="pmMissionHudExplain" hidden></p>
+        <div class="pl-mission-actions">
+          <button type="button" class="pl-mini-btn" id="pmMissionHintBtn">คำใบ้</button>
+          <button type="button" class="pl-mini-btn is-accent" id="pmMissionSolveBtn" disabled>เฉลยตั้งค่า</button>
+        </div>
+      </aside>
+
+      <div class="pl-first-tip" id="pmFirstTimeTip" hidden>
+        <span>ลากหมุนมุมกล้อง 3 มิติ • กดเล่นเพื่อดูการโคจร</span>
+        <button type="button" class="pl-tip-close" id="pmTipCloseBtn" aria-label="ปิดคำแนะนำ">&times;</button>
+      </div>
+
+      <div class="pl-quick-wrap" id="pmQuickWrap" hidden>
+        <div class="pl-quick-bar" id="pmQuickBar" role="region" aria-label="ปรับตัวแปรด่วน"></div>
+      </div>
+
+      <aside class="pl-mini-chart" id="pmMiniChartCard" aria-label="กราฟสดคู่ภาพจำลอง">
+        <div class="pl-mini-chart-head">
+          <div class="pl-mini-tabs" role="tablist" aria-label="มุมมองกราฟจิ๋ว">
+            <button type="button" class="pl-mini-tab is-active" role="tab" aria-selected="true">กราฟสด</button>
+          </div>
+          <div class="pl-mini-actions">
+            <button type="button" class="pl-mini-icon-btn pl-split-btn" id="pmSplitBtn" aria-pressed="false" title="ขยายดูกราฟแบบจอคู่ 50:50" aria-label="ขยายกราฟ">ขยาย</button>
+            <button type="button" class="pl-mini-icon-btn pl-mini-collapse-btn" id="pmMiniCollapseBtn" title="พับหรือกางกราฟจิ๋ว" aria-label="พับกราฟ">พับ</button>
+          </div>
+        </div>
+        <canvas id="pmMiniChartCanvas" class="pl-mini-chart-canvas"></canvas>
+      </aside>
+    </section>
+
+    <div class="pl-dock-wrap" id="pmControlDock">
+      <div class="pl-dock" role="toolbar" aria-label="ควบคุมเวลาการจำลอง">
+        <button type="button" class="pl-dock-btn is-primary" id="pmPlayBtn" aria-label="เล่นหรือหยุดแอนิเมชัน" title="เล่น / หยุด">
+          <svg class="pl-icon-play" width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+            <path d="M8 5v14l11-7Z"></path>
+          </svg>
+          <svg class="pl-icon-pause" width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+            <path d="M6 5h4v14H6ZM14 5h4v14h-4Z"></path>
+          </svg>
+        </button>
+        <button type="button" class="pl-dock-btn" id="pmSpeedBtn" title="เปลี่ยนความเร็วภาพช้า">1×</button>
+        <button type="button" class="pl-dock-btn" id="pmResetBtn">รีเซ็ต</button>
+        <button type="button" class="pl-dock-btn pl-quick-toggle" id="pmQuickToggleBtn" aria-expanded="false" title="เปิดหรือปิดแถบปรับค่าด่วน">ปรับค่า</button>
+        <span class="pl-dock-status" id="pmDockStatus">20 มี.ค. • กลางวัน 12:00 ชม.</span>
+      </div>
+    </div>
+
+    <section id="panelCharts" class="pl-charts-panel" hidden aria-label="กราฟวิเคราะห์ข้อมูลสด">
+      <div class="pl-charts-header">
+        <div class="pl-charts-header-row">
+          <h2>กราฟวิเคราะห์กลศาสตร์วงโคจร</h2>
+          <button type="button" class="pl-chip-btn pl-charts-sheet-btn" id="pmChartsSheetBtn">ปรับค่าทั้งหมด</button>
+        </div>
+        <p>เชื่อมโยงความยาวกลางวันตามละติจูด มุมห่างและดิถีดาวเคราะห์ บ่วงถอยหลังปรากฏ และกฎข้อที่ 3 ของเคปเลอร์</p>
+      </div>
+      <div class="pl-chart-grid">
+        <article class="pl-chart-card">
+          <h2>ความยาวกลางวัน &amp; เดคลิเนชันดวงอาทิตย์</h2>
+          <div class="chart-formula" data-latex="\sin\delta = \sin\varepsilon\sin\lambda_{\odot},\;\cos H_0 = -\tan\phi\tan\delta">sinδ = sinε sinλ , cosH0 = −tanφ tanδ</div>
+          <p>เส้นทึบ = ชั่วโมงกลางวัน • เส้นประ = เดคลิเนชันดวงอาทิตย์</p>
+          <canvas id="pmChartDaylight" class="pl-chart-canvas"></canvas>
+        </article>
+        <article class="pl-chart-card">
+          <h2>มุมห่าง <span data-latex="\varepsilon">ε</span> และส่วนสว่าง <span data-latex="k">k</span></h2>
+          <div class="chart-formula" data-latex="k = \frac{1+\cos\beta}{2}">k = (1 + cosβ) / 2</div>
+          <p>เส้นทึบ = มุมห่างจากดวงอาทิตย์ • เส้นประ = สัดส่วนด้านสว่าง</p>
+          <canvas id="pmChartElongPhase" class="pl-chart-canvas"></canvas>
+        </article>
+        <article class="pl-chart-card">
+          <h2>ลองจิจูดสุริยวิถีปรากฏ <span data-latex="\lambda(t)">λ(t)</span></h2>
+          <div class="chart-formula" data-latex="\frac{1}{S} = \left|\frac{1}{P_{\oplus}} - \frac{1}{P_p}\right|">1/S = |1/P<sub>E</sub> − 1/P<sub>p</sub>|</div>
+          <p>ช่วงสีแดงคือจังหวะการเคลื่อนที่ถอยหลังปรากฏ (<span data-latex="d\lambda/dt < 0">dλ/dt &lt; 0</span>)</p>
+          <canvas id="pmChartRetrograde" class="pl-chart-canvas"></canvas>
+        </article>
+        <article class="pl-chart-card">
+          <h2>กฎข้อที่ 3 ของเคปเลอร์ (Log–Log)</h2>
+          <div class="chart-formula" data-latex="P^2 = a^3 \quad \log_{10} P = \frac{3}{2}\log_{10} a">P² = a³</div>
+          <p>ความชัน 3/2 เทียบดาวเคราะห์ทั้ง 8 ดวงกับวงโคจรปัจจุบัน</p>
+          <canvas id="pmChartKepler" class="pl-chart-canvas"></canvas>
+        </article>
+      </div>
+    </section>
+  </main>
+
+  <div class="pl-popover" id="pmDisplayPopover" role="dialog" aria-label="ตั้งค่าการแสดงผล" hidden>
+    <div class="pl-popover-head">
+      <h3>ตั้งค่าการแสดงผล</h3>
+      <button type="button" class="pl-icon-close" id="pmDisplayCloseBtn" aria-label="ปิดหน้าต่างแสดงผล">&times;</button>
+    </div>
+    <label class="pl-switch-row" for="popShowHz">
+      <span>เขตเอื้อชีวิตระบบสุริยะ (0.95–1.67 AU)</span>
+      <input type="checkbox" id="popShowHz" checked>
+    </label>
+    <label class="pl-switch-row" for="popShowVectors">
+      <span>เวกเตอร์สายตา / ความเร็ว / แรง</span>
+      <input type="checkbox" id="popShowVectors" checked>
+    </label>
+    <label class="pl-switch-row" for="popShowLabels">
+      <span>ป้ายกำกับบนภาพ</span>
+      <input type="checkbox" id="popShowLabels" checked>
+    </label>
+    <label class="pl-switch-row" for="popShowMechBar">
+      <span>กล่องสรุปกลไก</span>
+      <input type="checkbox" id="popShowMechBar" checked>
+    </label>
+    <div class="pl-pop-actions">
+      <button type="button" class="pl-mini-btn" id="pmMechToggleBtn" aria-pressed="true">ซ่อน/แสดงสรุปกลไก</button>
+      <button type="button" class="pl-mini-btn is-accent" id="btnExportDiagramPng">ส่งออก Diagram PNG</button>
+      <button type="button" class="pl-mini-btn" id="btnCopyQuizLink" title="คลิกคัดลอกลิงก์ฝัง (Shift+คลิก คัดลอกโค้ดข้อสอบ)">คัดลอกลิงก์ฝังข้อสอบ</button>
+    </div>
+  </div>
+
+  <dialog id="guideDialog" class="pl-guide-dialog" aria-labelledby="guideTitle">
+    <div class="pl-guide-head">
+      <h2 id="guideTitle">คู่มือสรุป: กลศาสตร์วงโคจร ฤดูกาล และดาวเคราะห์ปรากฏ</h2>
+      <button type="button" class="pl-icon-close" id="closeGuideBtn" aria-label="ปิดคู่มือ">&times;</button>
+    </div>
+    <p><strong>1. แกนหมุน ฤดูกาล &amp; เวลา:</strong> แกนโลกเอียง 23.44° ขนานทิศเดิมตลอดปี ทำให้ซีกโลกเหนือ–ใต้สลับรับแสงไม่เท่ากัน วันดาราคติสั้นกว่าวันสุริยคติ ~3 นาที 56 วินาที และแกนโลกส่ายเป็นกรวยครบรอบทุก 25,772 ปี</p>
+    <p><strong>2. ตำแหน่งปรากฏ &amp; มุมห่าง:</strong> ดาวเคราะห์วงในมีมุมห่างสูงสุดจำกัด (ดาวศุกร์ ≤ 46.3°) ส่วนดาวเคราะห์วงนอกเกิดตำแหน่งตรงข้าม (Opposition) ที่สว่างและใกล้โลกที่สุด</p>
+    <p><strong>3. คาบซินอดิก &amp; ถอยหลังปรากฏ:</strong> <span data-latex="\frac{1}{S} = \left|\frac{1}{P_{\oplus}} - \frac{1}{P_p}\right|">1/S = |1/P<sub>E</sub> − 1/P<sub>p</sub>|</span> ขณะโลกแซงดาวเคราะห์วงนอก เส้นสายตาจะกวาดย้อนทิศเกิดบ่วงถอยหลังบนแถบจักรราศี</p>
+    <p><strong>4. กฎเคปเลอร์ &amp; โฮมันน์:</strong> <span data-latex="P^2 = a^3">P² = a³</span> และ <span data-latex="v = \sqrt{GM_{\odot}(2/r - 1/a)}">v = √(GM⊙(2/r − 1/a))</span> ใช้คำนวณวงโคจรถ่ายโอนโฮมันน์ประหยัดพลังงานระหว่างดาวเคราะห์</p>
+  </dialog>
+
+  <div class="pl-term-popover" id="pmTermPopover" role="dialog" aria-modal="false" hidden>
+    <div class="pl-term-popover-head">
+      <h4 class="pl-term-popover-title">คำศัพท์</h4>
+      <button type="button" class="pl-term-popover-close" aria-label="ปิดคำศัพท์">&times;</button>
+    </div>
+    <div class="pl-term-popover-formula"></div>
+    <div class="pl-term-popover-body"></div>
+  </div>
+
+  <script type="module">
+    import { initAuroraSidebar, toggleColorMode } from './share/aurora-sidebar.js?v=10';
+    import { initPlanetaryMotionApp } from './js/app.js?v=1';
+    initPlanetaryMotionApp({ initAuroraSidebar, toggleColorMode });
+  </script>
+</body>
+
+</html>

@@ -647,6 +647,54 @@ html[data-color-mode="dark"] .pm-dn-track {
   }
 }
 
+/* v6: Harmonized compact typography inside #pmQuickBar (ปรับค่า quick-control drawer) */
+#pmQuickBar.pl-quick-bar {
+  gap: 6px;
+  padding: 9px 11px;
+}
+
+#pmQuickBar .pl-quick-item {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+#pmQuickBar .pl-quick-item label {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-family: var(--gg-font-body);
+  font-size: 0.76rem;
+  font-weight: 500;
+  line-height: 1.35;
+  color: var(--text-muted);
+}
+
+#pmQuickBar .pl-quick-item label strong {
+  font-size: 0.78rem;
+  font-weight: 700;
+  color: var(--accent);
+  font-variant-numeric: tabular-nums;
+}
+
+#pmQuickBar .pl-quick-item input[type="range"] {
+  height: 26px !important;
+  min-height: 26px !important;
+  margin: 0 !important;
+}
+
+#pmQuickBar .pl-quick-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+}
+
+#pmQuickBar .pl-quick-sheet-btn {
+  min-height: 32px;
+  font-size: 0.75rem;
+}
+
 /* Shift compact collapsed mini-chart cleanly above quick dock */
 @media (max-width: 1023px) {
   #pmMiniChartCard.is-collapsed {

@@ -12,7 +12,7 @@
   <link rel="icon" type="image/svg+xml" href="./assets/icon.svg">
   <link rel="stylesheet" href="./share/aurora-shell.css?v=10">
   <link rel="stylesheet" href="./share/physics-lab-shell.css?v=10">
-  <link rel="stylesheet" href="./styles/main.css?v=1">
+  <link rel="stylesheet" href="./styles/main.css?v=2">
 </head>
 
 <body class="pl-stage-view">
@@ -354,6 +354,10 @@
               <button type="button" class="pl-seg-btn is-active" data-hoh-target="mars">อังคาร</button>
               <button type="button" class="pl-seg-btn" data-hoh-target="jupiter">พฤหัสฯ</button>
             </div>
+            <div class="pl-seg">
+              <button type="button" class="pl-seg-btn is-active" data-hoh-loop="coast">โคจรต่อเนื่อง</button>
+              <button type="button" class="pl-seg-btn" data-hoh-loop="auto-window">ปล่อยรอบถัดไป</button>
+            </div>
             <div class="pl-field">
               <div class="pl-field-head"><label for="slHohProg">ความคืบหน้าเดินทาง</label><span class="pl-val" id="slHohProgVal">0%</span></div>
               <input type="range" id="slHohProg" min="0" max="100" step="1" value="0">
@@ -418,6 +422,18 @@
           <button type="button" class="pl-chip-btn" id="pmDisplayBtn" aria-expanded="false" aria-controls="pmDisplayPopover">แสดงผล</button>
         </div>
         <a class="pl-embed-open-btn" id="pmEmbedOpenBtn" target="_blank" rel="noopener">เปิดเต็มจอ</a>
+      </div>
+
+      <div class="pm-daynight-hud" id="pmDayNightBar" aria-live="polite" hidden>
+        <div class="pm-dn-meta">
+          <span class="pm-dn-night-txt" id="pmDnNightTxt">กลางคืน 12 ชม. 00 นาที</span>
+          <span class="pm-dn-date-txt" id="pmDnDateTxt">20 มี.ค. • 15°N</span>
+          <span class="pm-dn-day-txt" id="pmDnDayTxt">กลางวัน 12 ชม. 00 นาที</span>
+        </div>
+        <div class="pm-dn-track">
+          <div class="pm-dn-night" id="pmDnNightFill" style="width:50%;"></div>
+          <div class="pm-dn-day" id="pmDnDayFill" style="width:50%;"></div>
+        </div>
       </div>
 
       <aside class="pl-mech-bar" id="pmMechanismBar" aria-live="polite">
@@ -571,7 +587,7 @@
 
   <script type="module">
     import { initAuroraSidebar, toggleColorMode } from './share/aurora-sidebar.js?v=10';
-    import { initPlanetaryMotionApp } from './js/app.js?v=1';
+    import { initPlanetaryMotionApp } from './js/app.js?v=2';
     initPlanetaryMotionApp({ initAuroraSidebar, toggleColorMode });
   </script>
 </body>

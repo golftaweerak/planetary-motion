@@ -169,8 +169,14 @@ export function drawHorizonSkyMiniDome(ctx, rect, opts = {}) {
     planetColor = isDark ? '#fde68a' : '#b45309',
     titleTh = 'มุมมองขอบฟ้าผู้สังเกต',
     skyNoteTh = '',
-    onLabelRect = null
+    illuminatedFrac = null,
+    onLabelRect = null,
+    onHudRect = null
   } = opts;
+
+  if (typeof onHudRect === 'function') {
+    onHudRect({ kind: 'hud', text: titleTh, x: rect.x, y: rect.y, w: rect.w, h: rect.h });
+  }
 
   const placedBoxes = [];
   const bg = isDark ? '#070e20' : '#ffffff';
@@ -314,20 +320,43 @@ export function drawHorizonSkyMiniDome(ctx, rect, opts = {}) {
     pX = domeCx + side * domeR * (0.76 - altFrac * 0.48);
     pY = horY - domeR * (0.10 + altFrac * 0.68);
   }
+  // Target planet drawn as a phase-lit miniature sphere facing the Sun below/near horizon
   ctx.save();
-  const pGlow = ctx.createRadialGradient(pX, pY, 1, pX, pY, 11);
+  const pGlow = ctx.createRadialGradient(pX, pY, 1, pX, pY, 12);
   pGlow.addColorStop(0, planetColor);
   pGlow.addColorStop(1, 'rgba(255, 255, 255, 0)');
   ctx.fillStyle = pGlow;
   ctx.beginPath();
-  ctx.arc(pX, pY, 11, 0, Math.PI * 2);
+  ctx.arc(pX, pY, 12, 0, Math.PI * 2);
   ctx.fill();
-  ctx.fillStyle = planetColor;
+
+  const pDiscR = 5.0;
+  ctx.fillStyle = isDark ? '#1e293b' : '#94a3b8';
   ctx.beginPath();
-  ctx.arc(pX, pY, 4.0, 0, Math.PI * 2);
+  ctx.arc(pX, pY, pDiscR, 0, Math.PI * 2);
   ctx.fill();
-  ctx.strokeStyle = '#ffffff';
-  ctx.lineWidth = 0.9;
+
+  ctx.save();
+  ctx.beginPath();
+  ctx.arc(pX, pY, pDiscR, 0, Math.PI * 2);
+  ctx.clip();
+  const k = illuminatedFrac !== null ? clamp(illuminatedFrac, 0, 1) : (isOpposition ? 1 : 0.55);
+  ctx.fillStyle = planetColor;
+  if (isOpposition || k >= 0.96) {
+    ctx.fillRect(pX - pDiscR, pY - pDiscR, pDiscR * 2, pDiscR * 2);
+  } else {
+    // Orient sunlit hemisphere directly toward the Sun marker (evening -> right/W, morning -> left/E)
+    const angToSun = Math.atan2(sunY - pY, sunX - pX);
+    ctx.beginPath();
+    ctx.arc(pX + Math.cos(angToSun) * pDiscR * (1 - k) * 1.15, pY + Math.sin(angToSun) * pDiscR * (1 - k) * 1.15, pDiscR * 1.05, 0, Math.PI * 2);
+    ctx.fill();
+  }
+  ctx.restore();
+
+  ctx.strokeStyle = isDark ? 'rgba(255,255,255,0.75)' : 'rgba(15,23,42,0.55)';
+  ctx.lineWidth = 0.85;
+  ctx.beginPath();
+  ctx.arc(pX, pY, pDiscR, 0, Math.PI * 2);
   ctx.stroke();
   ctx.restore();
 
@@ -370,8 +399,13 @@ export function drawEclipticZodiacBand(ctx, rect, opts = {}) {
     planetColor = isDark ? '#fb7185' : '#be123c',
     planetNameTh = 'ดาวอังคาร',
     titleTh = 'แถบกลุ่มดาวจักรราศี (บ่วงการเคลื่อนที่ถอยหลัง)',
-    onLabelRect = null
+    onLabelRect = null,
+    onHudRect = null
   } = opts;
+
+  if (typeof onHudRect === 'function') {
+    onHudRect({ kind: 'hud', text: titleTh, x: rect.x, y: rect.y, w: rect.w, h: rect.h });
+  }
 
   const placedBoxes = [];
   const bg = isDark ? '#070e20' : '#ffffff';
@@ -483,22 +517,26 @@ export function drawEclipticZodiacBand(ctx, rect, opts = {}) {
     }
   }
 
-  // Draw planetary track (prograde = cyan/sky, retrograde = amber/crimson)
+  // Draw planetary track (prograde = cyan/sky, retrograde = amber/crimson) with smooth tail fade
   if (trackPts.length >= 2) {
     const proCol = isDark ? '#7dd3fc' : '#0369a1';
     const retCol = isDark ? '#fb7185' : '#be123c';
+    const fadeCutoff = Math.max(1, Math.floor(trackPts.length * 0.25));
     for (let i = 1; i < trackPts.length; i += 1) {
       const a = trackPts[i - 1];
       const b = trackPts[i];
       const au = Number.isFinite(a.unwrappedLonDeg) ? a.unwrappedLonDeg : a.lonDeg;
       const bu = Number.isFinite(b.unwrappedLonDeg) ? b.unwrappedLonDeg : b.lonDeg;
       const isRet = Boolean(a.isRetrograde || b.isRetrograde);
+      ctx.save();
+      ctx.globalAlpha = i < fadeCutoff ? 0.2 + 0.8 * (i / fadeCutoff) : 1.0;
       ctx.strokeStyle = isRet ? retCol : proCol;
       ctx.lineWidth = isRet ? 2.6 : 1.8;
       ctx.beginPath();
       ctx.moveTo(toX(au), toY(a.latDeg || 0));
       ctx.lineTo(toX(bu), toY(b.latDeg || 0));
       ctx.stroke();
+      ctx.restore();
     }
 
     // Stationary markers

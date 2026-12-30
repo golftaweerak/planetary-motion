@@ -7,6 +7,7 @@ export const AU_KM = 149597870.7;
 export const DEG2RAD = Math.PI / 180;
 export const RAD2DEG = 180 / Math.PI;
 export const ARCSEC_PER_RAD = 206264.806247;
+export const EARTH_SIDEREAL_DAYS = 365.25636;
 
 export const SOLAR_HZ_BOUNDS = Object.freeze({
   innerAu: 0.95,
@@ -51,7 +52,7 @@ export const SOLAR_SYSTEM_PLANETS = Object.freeze([
 ]);
 
 export function getPlanetById(planetId) {
-  return SOLAR_SYSTEM_PLANETS.find((p) => p.id === planetId) || SOLAR_SYSTEM_PLANETS[1]; // default Venus
+  return SOLAR_SYSTEM_PLANETS.find((p) => p.id === planetId) || SOLAR_SYSTEM_PLANETS[1];
 }
 
 export function clamp(v, lo, hi) {
@@ -69,6 +70,33 @@ export function wrapDeg360(d) {
 }
 
 /**
+ * Returns which limb of the planet is sunlit in the observer's Horizon Sky Mini-Dome:
+ *  - 'west-sunset' (right side toward W Sun) for evening sky (elongSignedDeg >= 0)
+ *  - 'east-sunrise' (left side toward E Sun) for morning sky (elongSignedDeg < 0)
+ */
+export function getSunlitLimbSide(elongSignedDeg) {
+  return Number(elongSignedDeg) >= 0 ? 'west-sunset' : 'east-sunrise';
+}
+
+/**
+ * Advances both Earth and the target planet continuously CCW using true sidereal angular speeds.
+ */
+export function advancePlanetaryConfigContinuous({
+  planetId = 'venus',
+  baseEarthLonDeg = 0,
+  basePhaseOffsetDeg = -43.7,
+  elapsedDays = 0
+} = {}) {
+  const planet = getPlanetById(planetId);
+  const dt = Number(elapsedDays) || 0;
+  const omegaE = 360 / EARTH_SIDEREAL_DAYS;
+  const omegaP = 360 / planet.pDays;
+  const earthLonDeg = wrapDeg360((Number(baseEarthLonDeg) || 0) + omegaE * dt);
+  const phaseOffsetDeg = wrapDeg180((Number(basePhaseOffsetDeg) || 0) + (omegaP - omegaE) * dt);
+  return { earthLonDeg, phaseOffsetDeg, planetLonDeg: wrapDeg360(earthLonDeg + phaseOffsetDeg) };
+}
+
+/**
  * Computes heliocentric & geocentric planetary configuration, signed elongation ε,
  * phase angle β, illuminated fraction k, apparent angular diameter, and HZ check.
  */
@@ -82,7 +110,7 @@ export function solvePlanetaryConfiguration({
   const eLon = wrapDeg360(Number(earthLonDeg) || 0);
   const pLon = phaseOffsetDeg !== null && Number.isFinite(Number(phaseOffsetDeg))
     ? wrapDeg360(eLon + Number(phaseOffsetDeg))
-    : wrapDeg360(Number(planetLonDeg ?? (eLon + (planet.type === 'inferior' ? 42 : 135))));
+    : wrapDeg360(Number(planetLonDeg ?? (eLon + (planet.type === 'inferior' ? -43.7 : 135))));
 
   const eRad = eLon * DEG2RAD;
   const pRad = pLon * DEG2RAD;
@@ -94,39 +122,32 @@ export function solvePlanetaryConfiguration({
   const planetX = rP * Math.cos(pRad);
   const planetY = rP * Math.sin(pRad);
 
-  // Geocentric vector from Earth -> Planet
   const dx = planetX - earthX;
   const dy = planetY - earthY;
   const deltaAu = Math.max(1e-4, Math.hypot(dx, dy));
 
-  // Direction from Earth -> Sun
   const sx = -earthX;
   const sy = -earthY;
   const sunDist = rE;
 
-  // Unsigned elongation ε ∈ [0°, 180°]
   const cosElong = clamp((dx * sx + dy * sy) / (deltaAu * sunDist), -1, 1);
   const elongDeg = Math.acos(cosElong) * RAD2DEG;
 
-  // Sign: positive = East of Sun (evening sky after sunset), negative = West (morning sky before sunrise)
-  // Using right-handed CCW orbits viewed from North Ecliptic Pole:
-  // Earth at (+1,0), SunVec=(-1,0); trailing planet (phase < 0) has dy < 0 -> cross = (-1)*dy > 0 (East/Evening).
+  // Positive = East of Sun (evening sky after sunset, Horizon W).
+  // Negative = West of Sun (morning sky before sunrise, Horizon E).
   const cross = sx * dy - sy * dx;
   const elongSignedDeg = cross >= 0 ? elongDeg : -elongDeg;
 
-  // Phase angle β (Sun-Planet-Earth)
   const cosBeta = clamp((rP * rP + deltaAu * deltaAu - rE * rE) / (2 * rP * deltaAu), -1, 1);
   const phaseAngleDeg = Math.acos(cosBeta) * RAD2DEG;
   const illuminatedFrac = (1 + cosBeta) * 0.5;
 
-  // Apparent angular diameter (arcseconds)
   const angularDiamArcsec = 2 * Math.asin(clamp(planet.radiusKm / (deltaAu * AU_KM), 0, 0.999)) * ARCSEC_PER_RAD;
 
   const maxElongDeg = planet.type === 'inferior'
     ? Math.asin(clamp(rP / rE, 0, 1)) * RAD2DEG
     : 180;
 
-  // Classify configuration
   const relPhase = wrapDeg180(pLon - eLon);
   let configKey = 'intermediate';
   let configLabelTh = 'ตำแหน่งกลางวงโคจร';
@@ -193,6 +214,7 @@ export function solvePlanetaryConfiguration({
     rAu: rP,
     elongDeg,
     elongSignedDeg,
+    sunlitLimbSide: getSunlitLimbSide(elongSignedDeg),
     maxElongDeg,
     phaseAngleDeg,
     illuminatedFrac,
@@ -204,9 +226,6 @@ export function solvePlanetaryConfiguration({
   };
 }
 
-/**
- * Returns the exact phase offset (planetLon - earthLon) for quick-jump configuration buttons.
- */
 export function getConfigSnapOffsetDeg(planetId, configKey) {
   const p = getPlanetById(planetId);
   if (p.type === 'inferior') {

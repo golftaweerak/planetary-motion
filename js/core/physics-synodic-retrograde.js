@@ -3,14 +3,11 @@
  * Pure DOM-free ES Module (zero external dependencies).
  */
 
-import { getPlanetById, DEG2RAD, RAD2DEG, wrapDeg360, wrapDeg180 } from './physics-configurations.js?v=1';
+import { getPlanetById, DEG2RAD, RAD2DEG, wrapDeg360, wrapDeg180 } from './physics-configurations.js?v=2';
 
 export const EARTH_PERIOD_YR = 1.0;
 export const EARTH_PERIOD_DAYS = 365.25636;
 
-/**
- * Exact Sidereal vs Synodic period relation: 1/S = |1/P_earth - 1/P_planet|.
- */
 export function solveSynodicPeriod(planetId = 'mars') {
   const planet = getPlanetById(planetId);
   const pYr = planet.pYr;
@@ -31,8 +28,6 @@ export function solveSynodicPeriod(planetId = 'mars') {
   const omegaP = 360 / pDays;
   const relOmegaDegPerDay = Math.abs(omegaE - omegaP);
 
-  // Coplanar circular stationary-point formula:
-  // cos(psi_stat) = sqrt(aE * aP) / (aE - sqrt(aE * aP) + aP)
   const r1 = Math.min(1.0, planet.aAu);
   const r2 = Math.max(1.0, planet.aAu);
   const s = Math.sqrt(r1 * r2);
@@ -54,15 +49,11 @@ export function solveSynodicPeriod(planetId = 'mars') {
   };
 }
 
-/**
- * Computes heliocentric (x, y, z) on inclined circular orbit at day t (opposition/inf.conj at t=0).
- */
 function sampleHelioPos(planet, day, incScale = 1.0) {
   const omegaP = (Math.PI * 2) / planet.pDays;
   const theta = omegaP * day;
   const incRad = planet.incDeg * incScale * DEG2RAD;
   const r = planet.aAu;
-  // Place ascending node near theta = -25° so retrograde loop draws a classic Z/S curve
   const arg = theta + 25 * DEG2RAD;
   return {
     x: r * Math.cos(theta),
@@ -87,37 +78,37 @@ function sampleGeoCoords(planet, day, incScale = 1.0) {
 }
 
 /**
- * Traces apparent ecliptic longitude & latitude centered around opposition/inferior conjunction (day=0).
+ * Traces apparent ecliptic longitude & latitude.
+ * Supports unbounded `currentDay` with a smooth rolling trail window (`rolling: true`)
+ * so continuous animation never wipes or snaps back to t = 0.
  */
 export function computeRetrogradeTrack({
   planetId = 'mars',
   currentDay = 0,
   spanDays = null,
   steps = 120,
-  incScale = 2.0
+  incScale = 2.0,
+  rolling = false
 } = {}) {
   const syn = solveSynodicPeriod(planetId);
   const planet = syn.planet;
-  const halfSpan = spanDays !== null
-    ? spanDays * 0.5
-    : Math.max(60, Math.min(260, syn.retrogradeDurationDays * 1.85));
-  const tStart = -halfSpan;
-  const tEnd = halfSpan;
+  const fullSpan = spanDays !== null
+    ? spanDays
+    : Math.max(120, Math.min(520, syn.retrogradeDurationDays * 3.7));
+  const tStart = rolling ? currentDay - fullSpan * 0.85 : -fullSpan * 0.5;
+  const tEnd = rolling ? currentDay + fullSpan * 0.15 : fullSpan * 0.5;
   const dt = (tEnd - tStart) / steps;
 
   const raw = [];
   for (let i = 0; i <= steps; i += 1) {
-    const day = tStart + i * dt;
-    raw.push(sampleGeoCoords(planet, day, incScale));
+    raw.push(sampleGeoCoords(planet, tStart + i * dt, incScale));
   }
 
-  // Unwrap ecliptic longitude & compute dλ/dt
   const points = [];
   let unwrapped = raw[0].lonDeg;
   for (let i = 0; i < raw.length; i += 1) {
     if (i > 0) {
-      const diff = wrapDeg180(raw[i].lonDeg - raw[i - 1].lonDeg);
-      unwrapped += diff;
+      unwrapped += wrapDeg180(raw[i].lonDeg - raw[i - 1].lonDeg);
     }
     points.push({ ...raw[i], unwrappedLonDeg: unwrapped, dLonDt: 0, isRetrograde: false });
   }
@@ -140,7 +131,6 @@ export function computeRetrogradeTrack({
     }
   }
 
-  // Find closest index to currentDay
   let currentIndex = 0;
   let bestDiff = Infinity;
   for (let i = 0; i < points.length; i += 1) {
@@ -162,9 +152,6 @@ export function computeRetrogradeTrack({
   };
 }
 
-/**
- * Instantaneous synodic chase state at any day offset from opposition/inf.conjunction (day=0).
- */
 export function solveSynodicAtDay({ planetId = 'mars', day = 0 } = {}) {
   const syn = solveSynodicPeriod(planetId);
   const t = Number(day) || 0;

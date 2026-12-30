@@ -3,10 +3,10 @@
  * Pure DOM-free ES Module (zero forbidden curriculum tier labels, zero emojis).
  */
 
-import { solveAxialSeasons, solveEquationOfTime, solveAxialPrecession, formatHoursMinutesTh } from './physics-axial-time.js?v=1';
-import { solvePlanetaryConfiguration, SOLAR_HZ_BOUNDS } from './physics-configurations.js?v=1';
-import { solveSynodicPeriod, solveSynodicAtDay } from './physics-synodic-retrograde.js?v=1';
-import { solveOrbitState, solveHohmannTransfer } from './physics-kepler.js?v=1';
+import { solveAxialSeasons, solveEquationOfTime, solveAxialPrecession, formatHoursMinutesTh } from './physics-axial-time.js?v=2';
+import { solvePlanetaryConfiguration, SOLAR_HZ_BOUNDS } from './physics-configurations.js?v=2';
+import { solveSynodicPeriod, solveSynodicAtDay } from './physics-synodic-retrograde.js?v=2';
+import { solveOrbitState, solveHohmannTransfer } from './physics-kepler.js?v=2';
 
 export const PM_BRIDGE_SCHEMA = {
   defaultSub: '1A',

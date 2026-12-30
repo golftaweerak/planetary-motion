@@ -9,32 +9,35 @@ import {
   solveAxialSeasons,
   solveEquationOfTime,
   solveAxialPrecession,
-  formatDayOfYearTh
-} from './core/physics-axial-time.js?v=1';
+  formatDayOfYearTh,
+  formatHoursShort,
+  applyTurntableDrag
+} from './core/physics-axial-time.js?v=2';
 import {
   solvePlanetaryConfiguration,
-  getConfigSnapOffsetDeg
-} from './core/physics-configurations.js?v=1';
-import { solveSynodicPeriod, solveSynodicAtDay } from './core/physics-synodic-retrograde.js?v=1';
-import { solveOrbitState, solveHohmannTransfer } from './core/physics-kepler.js?v=1';
+  getConfigSnapOffsetDeg,
+  advancePlanetaryConfigContinuous
+} from './core/physics-configurations.js?v=2';
+import { solveSynodicPeriod, solveSynodicAtDay } from './core/physics-synodic-retrograde.js?v=2';
+import { solveOrbitState, solveHohmannTransfer } from './core/physics-kepler.js?v=2';
 import {
   PM_BRIDGE_SCHEMA,
   QUICK_SCENARIOS,
   GLOSSARY_TERMS,
   getActiveParamSubview,
   computeDynamicMechanismSummary
-} from './core/scenarios.js?v=1';
+} from './core/scenarios.js?v=2';
 import {
   createInitialState,
   DEFAULT_STATE,
   LAB_MISSIONS,
   canUnlockMissionSolve,
   evaluateMission
-} from './core/missions.js?v=1';
-import { renderDiagram2D } from './render/diagram-2d.js?v=1';
-import { renderOrbit3D, setOrbit3DRedrawCallback, disposeOrbit3D } from './render/diorama-orbit-3d.js?v=1';
-import { renderMiniChart } from './render/mini-chart.js?v=1';
-import { renderLiveCharts } from './render/charts.js?v=1';
+} from './core/missions.js?v=2';
+import { renderDiagram2D } from './render/diagram-2d.js?v=2';
+import { renderOrbit3D, setOrbit3DRedrawCallback, disposeOrbit3D, projectBodyHitTargets } from './render/diorama-orbit-3d.js?v=2';
+import { renderMiniChart } from './render/mini-chart.js?v=2';
+import { renderLiveCharts } from './render/charts.js?v=2';
 import { renderStaticMath, texToHtml } from '../share/math-core.js?v=10';
 import { parseSimBridgeParams } from '../share/sim-bridge.js?v=10';
 import { attachSharedLabControls, initPhysicsGoldenUx, syncCameraHintTip } from '../share/physics-lab-shell.js?v=10';
@@ -161,13 +164,33 @@ export function initPlanetaryMotionApp({ initAuroraSidebar, toggleColorMode }) {
   const quickWrap = document.getElementById('pmQuickWrap');
   const quickBar = document.getElementById('pmQuickBar');
   const quickToggleBtn = document.getElementById('pmQuickToggleBtn');
+  const dayNightBar = document.getElementById('pmDayNightBar');
 
   let webglFellBack = false;
   let rafId = 0;
+  let dampRafId = 0;
   let lastFrameMs = 0;
+  let dampLastMs = 0;
+  let velYaw = 0;
+  let velPitch = 0;
   let quickBarOpen = false;
   let cachedW = 0;
   let cachedH = 0;
+  let miniUserToggled = false;
+
+  const syncMiniCollapseLabel = () => {
+    const btn = document.getElementById('pmMiniCollapseBtn');
+    if (btn && miniCard) {
+      btn.textContent = miniCard.classList.contains('is-collapsed') ? 'กราฟ' : 'พับ';
+    }
+  };
+  const syncMiniCollapseForViewport = () => {
+    if (!miniCard || miniUserToggled) return;
+    if (window.innerWidth < 1024) miniCard.classList.add('is-collapsed');
+    else miniCard.classList.remove('is-collapsed');
+    syncMiniCollapseLabel();
+  };
+  syncMiniCollapseForViewport();
 
   const invalidateMetrics = () => { cachedW = 0; cachedH = 0; };
 
@@ -237,6 +260,8 @@ export function initPlanetaryMotionApp({ initAuroraSidebar, toggleColorMode }) {
     const { w, h } = cachedW > 0 && cachedH > 0 ? { w: cachedW, h: cachedH } : resizeCanvas();
     if (!ctx || w < 100 || h < 80) return;
 
+    window.__ggCanvasOverlayRects = [];
+
     if (state.viewMode === 'diagram' || webglFellBack) {
       renderDiagram2D(ctx, w, h, state, dark);
     } else if (state.viewMode === 'compare') {
@@ -292,6 +317,20 @@ export function initPlanetaryMotionApp({ initAuroraSidebar, toggleColorMode }) {
     if (nBar) nBar.style.width = `${(axial.nightHours / 24) * 100}%`;
     if (dBar) dBar.style.width = `${(axial.dayHours / 24) * 100}%`;
 
+    // Top-stage Mode 1A Day/Night split bar (clear of bottom quick dock across all widths)
+    if (dayNightBar) {
+      dayNightBar.hidden = sub !== '1A' || state.activeMode === 'charts';
+      const latTxt = state.latDeg >= 0 ? `${state.latDeg}°N` : `${Math.abs(state.latDeg)}°S`;
+      const yrTxt = state.simYear > 0 ? ` ปี +${state.simYear}` : '';
+      setVal('pmDnNightTxt', `กลางคืน ${formatHoursShort(axial.nightHours)} ชม.`);
+      setVal('pmDnDateTxt', `${axial.dateTh}${yrTxt} • ${latTxt}`);
+      setVal('pmDnDayTxt', `กลางวัน ${formatHoursShort(axial.dayHours)} ชม.`);
+      const dnNight = document.getElementById('pmDnNightFill');
+      const dnDay = document.getElementById('pmDnDayFill');
+      if (dnNight) dnNight.style.width = `${(axial.nightHours / 24) * 100}%`;
+      if (dnDay) dnDay.style.width = `${(axial.dayHours / 24) * 100}%`;
+    }
+
     // 1B
     const isPrec = state.mode1bKind === 'precession';
     const boxSol = document.getElementById('pm1bSolarBox');
@@ -335,9 +374,16 @@ export function initPlanetaryMotionApp({ initAuroraSidebar, toggleColorMode }) {
     setIn('slOrbitM', Math.round(state.orbitMeanDeg)); setVal('slOrbitMVal', `${Math.round(state.orbitMeanDeg)}°`);
     setVal('pm4AReadout', `P = ${o.periodYr.toFixed(2)} ปี • v = ${o.speedKms.toFixed(1)} km/s • ${o.hzLabelTh}`);
 
-    const hoh = solveHohmannTransfer({ fromPlanetId: 'earth', toPlanetId: state.hohmannTargetId, progress: state.hohmannProgress });
-    setIn('slHohProg', Math.round(state.hohmannProgress * 100));
-    setVal('slHohProgVal', `${Math.round(state.hohmannProgress * 100)}%`);
+    const hoh = solveHohmannTransfer({
+      fromPlanetId: 'earth',
+      toPlanetId: state.hohmannTargetId,
+      progress: state.hohmannProgress,
+      elapsedDays: state.hohmannElapsedDays,
+      loopMode: state.hohmannLoopMode || 'coast'
+    });
+    const hohPct = Math.round((hoh.effectiveProgress ?? hoh.progress) * 100);
+    setIn('slHohProg', Math.min(100, hohPct));
+    setVal('slHohProgVal', hoh.phaseLabel === 'coasting' ? `โคจรต่อ ${Math.round(hoh.transferOrbits * 100)}%` : `${hohPct}%`);
     setVal('pm4BReadout', `Δv รวม ${hoh.dvTotalKms.toFixed(2)} km/s • ${hoh.tTransDays.toFixed(0)} วัน • α = ${hoh.leadAngleDeg.toFixed(1)}°`);
 
     // Advanced badge count for 1A
@@ -352,14 +398,14 @@ export function initPlanetaryMotionApp({ initAuroraSidebar, toggleColorMode }) {
     setVal('pmMechBody', mech.body);
     if (mechBar) mechBar.hidden = !state.layers.showMechBar || state.activeMode === 'charts';
 
-    // Dock status
+    // Concise non-truncating dock status
     if (dockStatus) {
-      if (sub === '1A') dockStatus.textContent = `${formatDayOfYearTh(state.dayOfYear)} • กลางวัน ${axial.dayLabelTh}`;
-      else if (sub === '1B') dockStatus.textContent = isPrec ? `ค.ศ. ${prec.calendarYear} • ${prec.nearestPoleStar.nameEn}` : 'วันดาราคติ 23h 56m 4s';
-      else if (sub === '2A' || sub === '2B') dockStatus.textContent = `${cfg.planet.nameTh} • ε = ${cfg.elongDeg.toFixed(1)}°`;
-      else if (sub === '3A' || sub === '3B') dockStatus.textContent = `${synNow.planet.nameTh} • S = ${synPer.synodicDays.toFixed(0)} วัน`;
-      else if (sub === '4A') dockStatus.textContent = `v = ${o.speedKms.toFixed(1)} km/s • e = ${o.e.toFixed(2)}`;
-      else dockStatus.textContent = `โฮมันน์ ${hoh.tTransDays.toFixed(0)} วัน • Δv ${hoh.dvTotalKms.toFixed(2)} km/s`;
+      if (sub === '1A') dockStatus.textContent = `${formatDayOfYearTh(state.dayOfYear)} • กลางวัน ${formatHoursShort(axial.dayHours)}`;
+      else if (sub === '1B') dockStatus.textContent = isPrec ? `ค.ศ. ${prec.calendarYear} • ${prec.nearestPoleStar.nameEn}` : 'ดาราคติ 23h 56m';
+      else if (sub === '2A' || sub === '2B') dockStatus.textContent = `${cfg.planet.nameTh} • ε ${cfg.elongDeg.toFixed(1)}° ${cfg.elongSignedDeg >= 0 ? 'E' : 'W'}`;
+      else if (sub === '3A' || sub === '3B') dockStatus.textContent = `${synNow.planet.nameTh} • S ${synPer.synodicDays.toFixed(0)} วัน`;
+      else if (sub === '4A') dockStatus.textContent = `v ${o.speedKms.toFixed(1)} km/s • e ${o.e.toFixed(2)}`;
+      else dockStatus.textContent = `Δv ${hoh.dvTotalKms.toFixed(2)} • ${hoh.tTransDays.toFixed(0)} วัน`;
     }
 
     // Highlight active preset chips
@@ -377,6 +423,9 @@ export function initPlanetaryMotionApp({ initAuroraSidebar, toggleColorMode }) {
     });
     document.querySelectorAll('[data-hoh-target]').forEach((b) => {
       b.classList.toggle('is-active', b.getAttribute('data-hoh-target') === state.hohmannTargetId);
+    });
+    document.querySelectorAll('[data-hoh-loop]').forEach((b) => {
+      b.classList.toggle('is-active', b.getAttribute('data-hoh-loop') === (state.hohmannLoopMode || 'coast'));
     });
 
     evaluateActiveMission();
@@ -548,20 +597,43 @@ export function initPlanetaryMotionApp({ initAuroraSidebar, toggleColorMode }) {
     const mult = SPEEDS[state.speedIdx] ?? 1;
     const sub = getActiveParamSubview(state);
 
-    if (sub === '1A') state.dayOfYear = ((state.dayOfYear - 1 + dtSec * 22 * mult) % 365) + 1;
-    else if (sub === '1B') {
-      if (state.mode1bKind === 'precession') state.precessionYears = ((state.precessionYears + 13000 + dtSec * 1200 * mult) % 39000) - 13000;
-      else state.solarDayFrac = (state.solarDayFrac + dtSec * 0.14 * mult) % 1;
+    // Monotonic continuous time — NEVER auto-pauses or snaps back to t=0
+    state.elapsedDays = (state.elapsedDays || 0) + dtSec * 22 * mult;
+
+    if (sub === '1A') {
+      const nextDay = state.dayOfYear + dtSec * 24 * mult;
+      if (nextDay > 365) {
+        state.simYear = (state.simYear || 0) + Math.floor((nextDay - 1) / 365);
+      }
+      state.dayOfYear = ((nextDay - 1) % 365 + 365) % 365 + 1;
+    } else if (sub === '1B') {
+      if (state.mode1bKind === 'precession') {
+        state.precessionYears += dtSec * 1200 * mult;
+        if (state.precessionYears > 26000) state.precessionYears -= 25772;
+      } else {
+        state.solarDayFrac = (state.solarDayFrac + dtSec * 0.14 * mult) % 1;
+      }
     } else if (sub === '2A' || sub === '2B') {
-      state.configPhaseOffsetDeg = ((state.configPhaseOffsetDeg + 180 + dtSec * 26 * mult) % 360) - 180;
+      const adv = advancePlanetaryConfigContinuous({
+        planetId: state.configPlanetId,
+        baseEarthLonDeg: state.configEarthLonDeg,
+        basePhaseOffsetDeg: state.configPhaseOffsetDeg,
+        elapsedDays: dtSec * 36 * mult
+      });
+      state.configEarthLonDeg = adv.earthLonDeg;
+      state.configPhaseOffsetDeg = adv.phaseOffsetDeg;
     } else if (sub === '3A' || sub === '3B') {
-      state.synodicDay = sub === '3B'
-        ? ((state.synodicDay + 180 + dtSec * 36 * mult) % 360) - 180
-        : ((state.synodicDay + 200 + dtSec * 45 * mult) % 1050) - 200;
+      // Unwrapped monotonic day — smooth rolling retrograde trail
+      state.synodicDay += dtSec * (sub === '3B' ? 28 : 48) * mult;
     } else if (sub === '4A') {
-      state.orbitMeanDeg = (state.orbitMeanDeg + dtSec * 40 * mult) % 360;
+      state.orbitMeanDeg = (state.orbitMeanDeg + dtSec * 42 * mult) % 360;
     } else {
-      state.hohmannProgress = (state.hohmannProgress + dtSec * 0.16 * mult) % 1.001;
+      const hohRef = solveHohmannTransfer({ fromPlanetId: 'earth', toPlanetId: state.hohmannTargetId });
+      const prevElapsed = state.hohmannElapsedDays !== null
+        ? state.hohmannElapsedDays
+        : state.hohmannProgress * hohRef.tTransDays;
+      state.hohmannElapsedDays = prevElapsed + dtSec * 68 * mult;
+      state.hohmannProgress = Math.min(1, state.hohmannElapsedDays / Math.max(1, hohRef.tTransDays));
     }
 
     updateReadoutsAndHud();
@@ -611,6 +683,7 @@ export function initPlanetaryMotionApp({ initAuroraSidebar, toggleColorMode }) {
   bindRange('slOrbitM', 'orbitMeanDeg');
   document.getElementById('slHohProg')?.addEventListener('input', (e) => {
     state.hohmannProgress = Number(e.target.value) / 100;
+    state.hohmannElapsedDays = null;
     noteAttempt();
     updateReadoutsAndHud();
     renderFrame();
@@ -666,7 +739,13 @@ export function initPlanetaryMotionApp({ initAuroraSidebar, toggleColorMode }) {
     state.synodicPlanetId = b.getAttribute('data-syn-planet'); noteAttempt(); updateReadoutsAndHud(); renderFrame();
   }));
   document.querySelectorAll('[data-hoh-target]').forEach((b) => b.addEventListener('click', () => {
-    state.hohmannTargetId = b.getAttribute('data-hoh-target'); noteAttempt(); updateReadoutsAndHud(); renderFrame();
+    state.hohmannTargetId = b.getAttribute('data-hoh-target');
+    state.hohmannElapsedDays = null;
+    noteAttempt(); updateReadoutsAndHud(); renderFrame();
+  }));
+  document.querySelectorAll('[data-hoh-loop]').forEach((b) => b.addEventListener('click', () => {
+    state.hohmannLoopMode = b.getAttribute('data-hoh-loop');
+    noteAttempt(); updateReadoutsAndHud(); renderFrame();
   }));
 
   // View mode buttons
@@ -736,7 +815,9 @@ export function initPlanetaryMotionApp({ initAuroraSidebar, toggleColorMode }) {
     renderFrame();
   });
   document.getElementById('pmMiniCollapseBtn')?.addEventListener('click', () => {
+    miniUserToggled = true;
     miniCard?.classList.toggle('is-collapsed');
+    syncMiniCollapseLabel();
   });
   splitBtn?.addEventListener('click', () => {
     state.splitActive = !state.splitActive;
@@ -784,23 +865,89 @@ export function initPlanetaryMotionApp({ initAuroraSidebar, toggleColorMode }) {
     quickToggleBtn.setAttribute('aria-expanded', String(quickBarOpen));
   });
 
-  // 3D Orbit pointer drag & wheel zoom
+  // Natural 1:1 turntable 3D drag + ~160ms micro-damping settle + direct planet orbit drag
   let dragging = false;
+  let dragMode = 'orbit'; // 'orbit' | 'day'
   let lastX = 0;
   let lastY = 0;
+  let lastMoveMs = 0;
+
+  const stopDamp = () => {
+    if (dampRafId) {
+      cancelAnimationFrame(dampRafId);
+      dampRafId = 0;
+      dampLastMs = 0;
+    }
+  };
+  const stepDamp = (nowMs) => {
+    const dt = dampLastMs ? Math.min(0.05, (nowMs - dampLastMs) / 1000) : 0.016;
+    dampLastMs = nowMs;
+    const decay = Math.exp(-dt * 18); // ~160ms settle to IdleRAF: 0
+    velYaw *= decay;
+    velPitch *= decay;
+    if (Math.abs(velYaw) < 0.01 && Math.abs(velPitch) < 0.01) {
+      velYaw = 0;
+      velPitch = 0;
+      dampRafId = 0;
+      dampLastMs = 0;
+      return;
+    }
+    const next = applyTurntableDrag(cam, velYaw * dt * 60, velPitch * dt * 60);
+    cam.yawDeg = next.yawDeg;
+    cam.pitchDeg = next.pitchDeg;
+    renderFrame();
+    dampRafId = requestAnimationFrame(stepDamp);
+  };
+
   canvas?.addEventListener('pointerdown', (e) => {
     if (state.viewMode === 'diagram' || webglFellBack) return;
-    dragging = true; lastX = e.clientX; lastY = e.clientY;
+    stopDamp();
+    velYaw = 0;
+    velPitch = 0;
+    const rect = canvas.getBoundingClientRect();
+    const px = e.clientX - rect.left;
+    const py = e.clientY - rect.top;
+    const hits = projectBodyHitTargets();
+    const earthHit = hits.find((t) => t.id === 'earth' && Math.hypot(t.sx - px, t.sy - py) <= Math.max(22, t.r || 20));
+    dragMode = (earthHit && getActiveParamSubview(state) === '1A') ? 'day' : 'orbit';
+    dragging = true;
+    lastX = e.clientX;
+    lastY = e.clientY;
+    lastMoveMs = performance.now();
     canvas.setPointerCapture?.(e.pointerId);
   });
   canvas?.addEventListener('pointermove', (e) => {
     if (!dragging) return;
-    cam.yawDeg = (cam.yawDeg + (e.clientX - lastX) * 0.45) % 360;
-    cam.pitchDeg = Math.max(8, Math.min(82, cam.pitchDeg + (e.clientY - lastY) * 0.35));
-    lastX = e.clientX; lastY = e.clientY;
-    renderFrame();
+    const dx = e.clientX - lastX;
+    const dy = e.clientY - lastY;
+    const now = performance.now();
+    const dt = Math.max(8, now - lastMoveMs);
+    lastX = e.clientX;
+    lastY = e.clientY;
+    lastMoveMs = now;
+    if (dragMode === 'day') {
+      state.dayOfYear = ((state.dayOfYear - 1 + dx * 0.45) % 365 + 365) % 365 + 1;
+      noteAttempt();
+      updateReadoutsAndHud();
+      renderFrame();
+    } else {
+      const next = applyTurntableDrag(cam, dx, dy);
+      cam.yawDeg = next.yawDeg;
+      cam.pitchDeg = next.pitchDeg;
+      velYaw = (dx / dt) * 16;
+      velPitch = (dy / dt) * 16;
+      renderFrame();
+    }
   });
-  const endDrag = () => { dragging = false; };
+  const endDrag = () => {
+    if (!dragging) return;
+    dragging = false;
+    if (dragMode === 'orbit' && (Math.abs(velYaw) > 0.25 || Math.abs(velPitch) > 0.25)) {
+      dampLastMs = 0;
+      dampRafId = requestAnimationFrame(stepDamp);
+    }
+    dragMode = 'orbit';
+  };
   canvas?.addEventListener('pointerup', endDrag);
   canvas?.addEventListener('pointercancel', endDrag);
   canvas?.addEventListener('wheel', (e) => {
@@ -826,7 +973,7 @@ export function initPlanetaryMotionApp({ initAuroraSidebar, toggleColorMode }) {
     updateHud: updateReadoutsAndHud,
     drawCurrent: renderFrame,
     invalidateMetrics,
-    onResize: () => { resizeCanvas(); renderFrame(); },
+    onResize: () => { syncMiniCollapseForViewport(); resizeCanvas(); renderFrame(); },
     syncThemeMetaFn: syncThemeMeta,
     dispose3D: () => disposeOrbit3D()
   });

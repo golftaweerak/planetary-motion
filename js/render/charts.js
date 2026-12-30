@@ -4,10 +4,10 @@
  */
 
 import { prepChartCanvas, getChartPalette, drawChartFrame, drawSeriesCurve } from '../../share/physics-charts-core.js?v=10';
-import { solveAxialSeasons } from '../core/physics-axial-time.js?v=1';
-import { SOLAR_SYSTEM_PLANETS, solvePlanetaryConfiguration } from '../core/physics-configurations.js?v=1';
-import { computeRetrogradeTrack, solveSynodicPeriod } from '../core/physics-synodic-retrograde.js?v=1';
-import { solveOrbitState } from '../core/physics-kepler.js?v=1';
+import { solveAxialSeasons } from '../core/physics-axial-time.js?v=2';
+import { SOLAR_SYSTEM_PLANETS, solvePlanetaryConfiguration } from '../core/physics-configurations.js?v=2';
+import { computeRetrogradeTrack, solveSynodicPeriod } from '../core/physics-synodic-retrograde.js?v=2';
+import { solveOrbitState } from '../core/physics-kepler.js?v=2';
 
 export function renderLiveCharts(state, isDark = true) {
   const pal = getChartPalette(isDark);

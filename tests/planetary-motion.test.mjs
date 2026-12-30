@@ -17,14 +17,18 @@ import {
   solveSolarVsSidereal,
   solveAxialPrecession,
   formatDayOfYearTh,
-  formatHoursMinutesTh
+  formatHoursMinutesTh,
+  applyTurntableDrag
 } from '../js/core/physics-axial-time.js';
 import {
   SOLAR_SYSTEM_PLANETS,
   SOLAR_HZ_BOUNDS,
   solvePlanetaryConfiguration,
-  getConfigSnapOffsetDeg
+  getConfigSnapOffsetDeg,
+  getSunlitLimbSide,
+  advancePlanetaryConfigContinuous
 } from '../js/core/physics-configurations.js';
+import { computeMiniChartSeries } from '../js/render/mini-chart.js';
 import {
   solveSynodicPeriod,
   computeRetrogradeTrack,
@@ -363,15 +367,16 @@ test('Engine v3.6 & SW Gate 19 invariants', () => {
   assert.ok(d3.includes('shaftRadius: 0.016'));
 
   const sw = fs.readFileSync(path.join(LAB_ROOT, 'sw.js'), 'utf8');
-  assert.ok(sw.includes("CACHE_NAME = 'planetary-motion-v1'"));
+  assert.ok(sw.includes("CACHE_NAME = 'planetary-motion-v2'"));
   assert.ok(sw.includes('skipWaiting()') && sw.includes('clients.claim()'));
   assert.ok(sw.includes("mode === 'navigate'") && sw.includes("cache: 'no-cache'"));
   assert.ok(sw.includes('ecliptic-sky-mini.js'));
 
   const html = fs.readFileSync(path.join(LAB_ROOT, 'index.html'), 'utf8');
-  assert.ok(html.includes('./styles/main.css?v=1'));
-  assert.ok(html.includes('./js/app.js?v=1'));
+  assert.ok(html.includes('./styles/main.css?v=2'));
+  assert.ok(html.includes('./js/app.js?v=2'));
   assert.ok(html.includes('data-webgl-only'));
+  assert.ok(html.includes('id="pmDayNightBar"'));
 });
 
 test('Extra: 1A solveAxialSeasons handles southern hemisphere inverse seasons', () => {
@@ -412,4 +417,67 @@ test('1A: formatDayOfYearTh returns exact Thai equinox/solstice dates', () => {
   assert.equal(formatDayOfYearTh(172), '21 มิ.ย.');
   assert.equal(formatDayOfYearTh(266), '23 ก.ย.');
   assert.equal(formatDayOfYearTh(355), '21 ธ.ค.');
+});
+
+// --- v2 Regression Tests ---
+test('v2: applyTurntableDrag uses natural 1:1 grab sign and clamps pitch [8, 82]', () => {
+  const c0 = { yawDeg: 40, pitchDeg: 32 };
+  const cRight = applyTurntableDrag(c0, 20, 0);
+  assert.ok(cRight.yawDeg < c0.yawDeg, 'Dragging right must decrease yaw for natural 1:1 grab');
+  const cDown = applyTurntableDrag(c0, 0, 20);
+  assert.ok(cDown.pitchDeg > c0.pitchDeg, 'Dragging down must increase pitch');
+  assert.equal(applyTurntableDrag(c0, 0, 500).pitchDeg, 82);
+  assert.equal(applyTurntableDrag(c0, 0, -500).pitchDeg, 8);
+});
+
+test('v2: Continuous unwrapped elapsedDays wraps multi-year & advances configs smoothly', () => {
+  const sWrap = solveAxialSeasons({ dayOfYear: 365 + 79, latDeg: 15, tiltDeg: 23.44 });
+  assert.equal(sWrap.dayOfYear, 79);
+  assert.equal(sWrap.simYear, 2);
+  const adv = advancePlanetaryConfigContinuous({ planetId: 'venus', baseEarthLonDeg: 0, basePhaseOffsetDeg: 0, elapsedDays: 583.9 });
+  assert.ok(Math.abs(adv.phaseOffsetDeg) < 2.0, `After 1 synodic cycle Venus offset should return near 0°, got ${adv.phaseOffsetDeg}`);
+});
+
+test('v2: Hohmann coast mode keeps orbiting past t_trans without snapping back to 0', () => {
+  const ref = solveHohmannTransfer({ fromPlanetId: 'earth', toPlanetId: 'mars', progress: 0 });
+  const coast = solveHohmannTransfer({
+    fromPlanetId: 'earth',
+    toPlanetId: 'mars',
+    elapsedDays: ref.tTransDays * 1.35,
+    loopMode: 'coast'
+  });
+  assert.equal(coast.phaseLabel, 'coasting');
+  assert.ok(coast.elapsedDays > ref.tTransDays * 1.3);
+  assert.ok(coast.transferOrbits > 0.65);
+
+  const wait = solveHohmannTransfer({
+    fromPlanetId: 'earth',
+    toPlanetId: 'mars',
+    elapsedDays: ref.tTransDays * 1.35,
+    loopMode: 'auto-window'
+  });
+  assert.equal(wait.phaseLabel, 'in-orbit-wait');
+});
+
+test('v2: Mode 1A mini-chart X-axis matches dayOfYear exactly (31 ธ.ค. = 365) & all modes have Thai axis labels', () => {
+  for (const d of [1, 79, 172, 266, 355, 365]) {
+    const ser = computeMiniChartSeries({ ...createInitialState(), activeMode: 'mode1', mode1SubView: '1A', dayOfYear: d });
+    assert.equal(ser.markerPt.x, d, `Mini-chart markerPt.x must match dayOfYear=${d}`);
+    assert.equal(ser.xMin, 1);
+    assert.equal(ser.xMax, 365);
+    assert.ok(ser.xLabel && ser.yLabel, 'Mode 1 mini-chart must provide axis labels');
+  }
+  for (const m of ['mode1', 'mode2', 'mode3', 'mode4']) {
+    const ser = computeMiniChartSeries({ ...createInitialState(), activeMode: m });
+    assert.ok(ser.xLabel && ser.xLabel.length > 0, `${m} missing xLabel`);
+    assert.ok(ser.yLabel && ser.yLabel.length > 0, `${m} missing yLabel`);
+  }
+});
+
+test('v2: Venus/Earth true ratio is 0.723332 and sunlit limb orientation matches E/W sky', () => {
+  const venus = SOLAR_SYSTEM_PLANETS.find((p) => p.id === 'venus');
+  const earth = SOLAR_SYSTEM_PLANETS.find((p) => p.id === 'earth');
+  assert.ok(Math.abs(venus.aAu / earth.aAu - 0.723332) < 0.0005);
+  assert.equal(getSunlitLimbSide(35), 'west-sunset');
+  assert.equal(getSunlitLimbSide(-35), 'east-sunrise');
 });

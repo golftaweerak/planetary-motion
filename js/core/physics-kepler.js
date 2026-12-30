@@ -3,23 +3,19 @@
  * Pure DOM-free ES Module (zero external dependencies).
  */
 
-import { getPlanetById, SOLAR_HZ_BOUNDS, RAD2DEG, DEG2RAD, wrapDeg180 } from './physics-configurations.js?v=1';
+import { getPlanetById, SOLAR_HZ_BOUNDS, RAD2DEG, DEG2RAD, wrapDeg180 } from './physics-configurations.js?v=2';
 
-export const V_EARTH_KMS = 29.7847; // circular orbital speed at 1 AU (km/s)
+export const V_EARTH_KMS = 29.7847;
 export const EARTH_YEAR_DAYS = 365.25636;
-export const MU_SUN_AU_YR = 4 * Math.PI * Math.PI; // AU^3 / yr^2
+export const MU_SUN_AU_YR = 4 * Math.PI * Math.PI;
 
 export function clamp(v, lo, hi) {
   return Math.max(lo, Math.min(hi, v));
 }
 
-/**
- * Newton-Raphson solver for Kepler's Equation: M = E - e * sin(E).
- */
 export function solveKeplerEquation(meanAnomalyRad, ecc = 0) {
   const e = clamp(Number(ecc) || 0, 0, 0.96);
   let M = Number(meanAnomalyRad) || 0;
-  // Wrap M into [-pi, pi]
   M = ((M + Math.PI) % (Math.PI * 2) + Math.PI * 2) % (Math.PI * 2) - Math.PI;
   let E = e > 0.78 ? (M >= 0 ? Math.PI : -Math.PI) : M;
   for (let i = 0; i < 28; i += 1) {
@@ -65,18 +61,13 @@ export function solveOrbitState({
   const arealVelAu2Yr = (Math.PI * a * bAu) / periodYr;
   const specificAngMomAuV = Math.sqrt(a * (1 - ecc * ecc));
 
-  // Position with Sun at origin (0,0); perihelion along +X
   const xAu = rAu * Math.cos(nu);
   const yAu = rAu * Math.sin(nu);
 
-  // Unit tangent velocity direction (prograde CCW)
   const vx = -Math.sin(E);
   const vy = Math.sqrt(1 - ecc * ecc) * Math.cos(E);
   const vLen = Math.hypot(vx, vy) || 1;
-  const tx = vx / vLen;
-  const ty = vy / vLen;
 
-  // Habitable Zone assessment relative to Solar System [0.95, 1.67] AU
   let hzStatus = 'too-cold';
   let hzLabelTh = 'อยู่นอกเขตเอื้อชีวิต (เย็นเกินไป)';
   if (qAu >= SOLAR_HZ_BOUNDS.innerAu && QAu <= SOLAR_HZ_BOUNDS.outerAu) {
@@ -104,7 +95,7 @@ export function solveOrbitState({
     rAu,
     xAu,
     yAu,
-    velDir: { x: tx, y: ty },
+    velDir: { x: vx / vLen, y: vy / vLen },
     gravDir: { x: -xAu / rAu, y: -yAu / rAu },
     periodYr,
     periodDays,
@@ -119,10 +110,6 @@ export function solveOrbitState({
   };
 }
 
-/**
- * Generates equal-time orbital sectors proving Kepler's 2nd Law (dA/dt = const).
- * Computes each wedge's exact polygon area via shoelace formula for numerical verification.
- */
 export function computeEqualAreaSectors({
   aAu = 1.5,
   e = 0.45,
@@ -146,35 +133,32 @@ export function computeEqualAreaSectors({
       const r = (a * (1 - ecc * ecc)) / (1 + ecc * Math.cos(nu));
       pts.push({ x: r * Math.cos(nu), y: r * Math.sin(nu) });
     }
-    // Shoelace polygon area
     let sum = 0;
     for (let i = 0; i < pts.length; i += 1) {
       const p1 = pts[i];
       const p2 = pts[(i + 1) % pts.length];
       sum += p1.x * p2.y - p2.x * p1.y;
     }
-    sectors.push({
-      index: s,
-      startFrac,
-      deltaFrac,
-      pts,
-      areaAu2: Math.abs(sum) * 0.5
-    });
+    sectors.push({ index: s, startFrac, deltaFrac, pts, areaAu2: Math.abs(sum) * 0.5 });
   }
 
   const periodYr = Math.pow(a, 1.5);
   const bAu = a * Math.sqrt(1 - ecc * ecc);
-  const expectedAreaAu2 = Math.PI * a * bAu * deltaFrac;
-  return { sectors, expectedAreaAu2, periodYr };
+  return { sectors, expectedAreaAu2: Math.PI * a * bAu * deltaFrac, periodYr };
 }
 
 /**
  * Computes Hohmann Transfer ellipse between two circular solar orbits.
+ * When `elapsedDays !== null`, supports continuous never-resetting flight:
+ *   - loopMode === 'coast': coasts smoothly around the full transfer ellipse forever (M advances monotonically).
+ *   - loopMode === 'auto-window': rides target planet until next synodic launch window, then relaunches.
  */
 export function solveHohmannTransfer({
   fromPlanetId = 'earth',
   toPlanetId = 'mars',
-  progress = 0
+  progress = 0,
+  elapsedDays = null,
+  loopMode = 'coast'
 } = {}) {
   const from = getPlanetById(fromPlanetId);
   const to = getPlanetById(toPlanetId === fromPlanetId ? (fromPlanetId === 'mars' ? 'venus' : 'mars') : toPlanetId);
@@ -186,6 +170,7 @@ export function solveHohmannTransfer({
   const eTrans = Math.abs(r2 - r1) / (r1 + r2);
   const tTransYr = 0.5 * Math.pow(aTrans, 1.5);
   const tTransDays = tTransYr * EARTH_YEAR_DAYS;
+  const fullEllipseDays = tTransDays * 2;
 
   const v1 = V_EARTH_KMS / Math.sqrt(r1);
   const v2 = V_EARTH_KMS / Math.sqrt(r2);
@@ -195,22 +180,51 @@ export function solveHohmannTransfer({
   const dv2 = Math.abs(v2 - vt2);
   const dvTotal = dv1 + dv2;
 
-  // Target planet lead angle at launch: alpha = wrap180(180 - 360 * t_trans / P_2)
   const leadAngleDeg = wrapDeg180(180 - 360 * (tTransYr / to.pYr));
-
-  // Position of spacecraft & planets at progress ∈ [0, 1]
-  const p = clamp(Number(progress) || 0, 0, 1);
-  const M_t = isOutward ? p * Math.PI : Math.PI + p * Math.PI;
-  const E_t = solveKeplerEquation(M_t, eTrans);
-  const nu_t = eccentricToTrueAnomaly(E_t, eTrans);
-  const r_sc = (aTrans * (1 - eTrans * eTrans)) / (1 + eTrans * Math.cos(nu_t));
-
-  // Launch angle offset: place departure at angle 0 (+X)
+  const synodicDays = 1 / Math.max(1e-6, Math.abs(1 / from.pDays - 1 / to.pDays));
   const rotOff = isOutward ? 0 : Math.PI;
-  const scAngle = nu_t + rotOff;
-  const scPos = { x: r_sc * Math.cos(scAngle), y: r_sc * Math.sin(scAngle) };
 
-  const tNowYr = p * tTransYr;
+  const useElapsed = elapsedDays !== null && Number.isFinite(Number(elapsedDays));
+  const tDays = useElapsed ? Math.max(0, Number(elapsedDays)) : clamp(Number(progress) || 0, 0, 1) * tTransDays;
+  const tNowYr = tDays / EARTH_YEAR_DAYS;
+
+  let scAngle;
+  let rSc;
+  let phaseLabel = 'outbound';
+  let effectiveProgress = clamp(tDays / tTransDays, 0, 1);
+  let transferOrbits = tDays / fullEllipseDays;
+  let launchRot = 0;
+
+  if (useElapsed && loopMode === 'auto-window') {
+    const windowIdx = Math.floor(tDays / synodicDays);
+    const localT = tDays - windowIdx * synodicDays;
+    launchRot = ((windowIdx * synodicDays) / from.pDays) * Math.PI * 2;
+    if (localT <= tTransDays) {
+      effectiveProgress = localT / tTransDays;
+      const M_t = (isOutward ? 0 : Math.PI) + effectiveProgress * Math.PI;
+      const E_t = solveKeplerEquation(M_t, eTrans);
+      const nu_t = eccentricToTrueAnomaly(E_t, eTrans);
+      rSc = (aTrans * (1 - eTrans * eTrans)) / (1 + eTrans * Math.cos(nu_t));
+      scAngle = nu_t + rotOff + launchRot;
+      phaseLabel = 'outbound';
+    } else {
+      effectiveProgress = 1.0;
+      rSc = r2;
+      scAngle = leadAngleDeg * DEG2RAD + (tNowYr / to.pYr) * Math.PI * 2;
+      phaseLabel = 'in-orbit-wait';
+    }
+  } else {
+    // Continuous elliptical coast (never snaps back to Earth!)
+    effectiveProgress = useElapsed ? (tDays / tTransDays) : clamp(Number(progress) || 0, 0, 1);
+    const M_t = (isOutward ? 0 : Math.PI) + effectiveProgress * Math.PI;
+    const E_t = solveKeplerEquation(M_t, eTrans);
+    const nu_t = eccentricToTrueAnomaly(E_t, eTrans);
+    rSc = (aTrans * (1 - eTrans * eTrans)) / (1 + eTrans * Math.cos(nu_t));
+    scAngle = nu_t + rotOff;
+    phaseLabel = effectiveProgress <= 1.0 ? 'outbound' : 'coasting';
+  }
+
+  const scPos = { x: rSc * Math.cos(scAngle), y: rSc * Math.sin(scAngle) };
   const fromAngle = (tNowYr / from.pYr) * Math.PI * 2;
   const toAngle = leadAngleDeg * DEG2RAD + (tNowYr / to.pYr) * Math.PI * 2;
 
@@ -224,6 +238,8 @@ export function solveHohmannTransfer({
     eTrans,
     tTransYr,
     tTransDays,
+    fullEllipseDays,
+    synodicDays,
     v1Kms: v1,
     v2Kms: v2,
     vt1Kms: vt1,
@@ -232,12 +248,18 @@ export function solveHohmannTransfer({
     dv2Kms: dv2,
     dvTotalKms: dvTotal,
     leadAngleDeg,
-    progress: p,
+    progress: clamp(effectiveProgress, 0, 1),
+    elapsedDays: tDays,
+    transferOrbits,
+    phaseLabel,
     scPos,
-    scDistAu: r_sc,
-    scSpeedKms: V_EARTH_KMS * Math.sqrt(Math.max(0, 2 / r_sc - 1 / aTrans)),
+    scDistAu: rSc,
+    scSpeedKms: V_EARTH_KMS * Math.sqrt(Math.max(0, 2 / rSc - 1 / aTrans)),
     fromPos: { x: r1 * Math.cos(fromAngle), y: r1 * Math.sin(fromAngle) },
     toPos: { x: r2 * Math.cos(toAngle), y: r2 * Math.sin(toAngle) },
-    rotOff
+    depPos: { x: r1 * Math.cos(launchRot), y: r1 * Math.sin(launchRot) },
+    arrPos: { x: r2 * Math.cos(launchRot + Math.PI), y: r2 * Math.sin(launchRot + Math.PI) },
+    rotOff,
+    launchRot
   };
 }

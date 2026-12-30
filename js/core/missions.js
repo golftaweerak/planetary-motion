@@ -3,10 +3,10 @@
  * Pure DOM-free ES Module (zero forbidden curriculum tier labels, zero emojis).
  */
 
-import { solveAxialSeasons, solveAxialPrecession } from './physics-axial-time.js?v=1';
-import { solvePlanetaryConfiguration } from './physics-configurations.js?v=1';
-import { solveSynodicAtDay } from './physics-synodic-retrograde.js?v=1';
-import { solveOrbitState, solveHohmannTransfer } from './physics-kepler.js?v=1';
+import { solveAxialSeasons, solveAxialPrecession } from './physics-axial-time.js?v=2';
+import { solvePlanetaryConfiguration } from './physics-configurations.js?v=2';
+import { solveSynodicAtDay } from './physics-synodic-retrograde.js?v=2';
+import { solveOrbitState, solveHohmannTransfer } from './physics-kepler.js?v=2';
 
 export const DEFAULT_STATE = Object.freeze({
   activeMode: 'mode1',
@@ -36,6 +36,9 @@ export const DEFAULT_STATE = Object.freeze({
   orbitMeanDeg: 65,
   hohmannTargetId: 'mars',
   hohmannProgress: 0.0,
+  hohmannLoopMode: 'coast',
+  hohmannElapsedDays: null,
+  elapsedDays: 0,
   // Controls & Display
   playing: false,
   speedIdx: 2,

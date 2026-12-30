@@ -6,6 +6,7 @@
 export const DEG2RAD = Math.PI / 180;
 export const RAD2DEG = 180 / Math.PI;
 
+export const DAY_OF_YEAR_EQUINOX = 79;
 export const OBLIQUITY_EARTH_DEG = 23.439;
 export const EARTH_ECCENTRICITY = 0.0167086;
 export const SIDEREAL_DAY_SEC = 86164.0905;
@@ -53,13 +54,32 @@ export function wrapDeg360(d) {
   return ((d % 360) + 360) % 360;
 }
 
+/**
+ * Natural 1:1 grab turntable camera drag helper.
+ * Dragging pointer RIGHT (dx > 0) rotates the front of the scene RIGHT (decreases yaw).
+ * Dragging pointer DOWN (dy > 0) tilts camera slightly higher (increases pitch).
+ */
+export function applyTurntableDrag(cam, dx, dy, { yawSens = 0.45, pitchSens = 0.35, minPitch = 8, maxPitch = 82 } = {}) {
+  const yawDeg = wrapDeg360((Number(cam?.yawDeg) || 0) - (Number(dx) || 0) * yawSens);
+  const pitchDeg = clamp((Number(cam?.pitchDeg) || 30) + (Number(dy) || 0) * pitchSens, minPitch, maxPitch);
+  return { ...cam, yawDeg, pitchDeg };
+}
+
+/**
+ * Unit 3D North-Pole spin axis direction maintaining strict axial parallelism all year.
+ */
+export function computeOrbitAxisDirection3D(tiltDeg = OBLIQUITY_EARTH_DEG) {
+  const rad = clamp(Number(tiltDeg) || 0, 0, 180) * DEG2RAD;
+  return { x: Math.sin(rad), y: Math.cos(rad), z: 0 };
+}
+
 export function formatDayOfYearTh(dayOfYear) {
   let d = ((Math.round(dayOfYear) - 1) % 365 + 365) % 365 + 1;
   for (let m = 0; m < 12; m += 1) {
     if (d <= MONTH_DAYS[m]) return `${d} ${THAI_MONTHS[m]}`;
     d -= MONTH_DAYS[m];
   }
-  return `31 ธ.ค.`;
+  return '31 ธ.ค.';
 }
 
 export function formatHoursMinutesTh(hours) {
@@ -70,24 +90,40 @@ export function formatHoursMinutesTh(hours) {
     h += 1;
     m = 0;
   }
-  const mm = String(m).padStart(2, '0');
-  return `${h} ชม. ${mm} นาที`;
+  return `${h} ชม. ${String(m).padStart(2, '0')} นาที`;
+}
+
+export function formatHoursShort(hours) {
+  const clamped = clamp(Number(hours) || 0, 0, 24);
+  let h = Math.floor(clamped);
+  let m = Math.round((clamped - h) * 60);
+  if (m === 60) {
+    h += 1;
+    m = 0;
+  }
+  return `${h}:${String(m).padStart(2, '0')}`;
 }
 
 /**
  * Exact heliocentric axial-tilt season & daylight solver across ε ∈ [0°, 180°], φ ∈ [-90°, +90°].
+ * Accepts optional unwrapped `elapsedDays` for continuous multi-year animation.
  */
 export function solveAxialSeasons({
   dayOfYear = 172,
+  elapsedDays = null,
   latDeg = 15,
   tiltDeg = OBLIQUITY_EARTH_DEG
 } = {}) {
-  const day = ((Number(dayOfYear) - 1) % 365 + 365) % 365 + 1;
+  const rawDay = Number.isFinite(Number(elapsedDays)) && elapsedDays !== null
+    ? (Number(dayOfYear) - 1) + Number(elapsedDays)
+    : Number(dayOfYear) - 1;
+  const simYear = 1 + Math.floor(Math.max(0, rawDay) / TROPICAL_YEAR_DAYS);
+  const day = ((rawDay % 365) + 365) % 365 + 1;
   const phi = clamp(Number(latDeg) || 0, -90, 90);
   const epsDeg = clamp(Number(tiltDeg) || 0, 0, 180);
 
   // Apparent ecliptic longitude of the Sun (0° = Vernal Equinox ~day 79)
-  const solarLonDeg = wrapDeg360(((day - 79) / TROPICAL_YEAR_DAYS) * 360);
+  const solarLonDeg = wrapDeg360(((day - DAY_OF_YEAR_EQUINOX) / TROPICAL_YEAR_DAYS) * 360);
   const epsRad = epsDeg * DEG2RAD;
   const lamRad = solarLonDeg * DEG2RAD;
 
@@ -146,12 +182,12 @@ export function solveAxialSeasons({
   else if (solarLonDeg >= 135 && solarLonDeg < 225) seasonTh = 'ฤดูใบไม้ร่วง (ซีกเหนือ)';
   else if (solarLonDeg >= 225 && solarLonDeg < 315) seasonTh = 'ฤดูหนาว (ซีกเหนือ)';
 
-  // Heliocentric Earth position angle around Sun (0° = Vernal Equinox at +X? We put Jun solstice at +X?
-  // Standard: Sun at origin; at June Solstice (solarLon=90°), Earth is at -X so North Pole tilted +X leans toward Sun!)
-  const earthOrbitAngleDeg = wrapDeg360(solarLonDeg + 180);
+  // Heliocentric CCW angle: at June Solstice (solarLon=90°), theta=180° -> Earth at (-R,0,0) leaning North (+X) toward Sun!
+  const earthOrbitAngleDeg = wrapDeg360(solarLonDeg + 90);
 
   return {
     dayOfYear: day,
+    simYear,
     dateTh: formatDayOfYearTh(day),
     latDeg: phi,
     tiltDeg: epsDeg,
@@ -165,6 +201,8 @@ export function solveAxialSeasons({
     nightHours,
     dayLabelTh: formatHoursMinutesTh(dayHours),
     nightLabelTh: formatHoursMinutesTh(nightHours),
+    dayShort: formatHoursShort(dayHours),
+    nightShort: formatHoursShort(nightHours),
     noonAltDeg,
     polarState,
     seasonTh
@@ -173,8 +211,6 @@ export function solveAxialSeasons({
 
 /**
  * Equation of Time: Δt = AST - MST (minutes).
- * Positive means Sundial (Apparent Solar Time) runs AHEAD of Mean Solar Clock (~+16.4 min early Nov).
- * Negative means Sundial runs BEHIND (~-14.3 min mid Feb).
  */
 export function solveEquationOfTime(
   dayOfYear = 172,
@@ -186,23 +222,16 @@ export function solveEquationOfTime(
   const effEpsRad = Math.min(epsDeg, 180 - epsDeg) * DEG2RAD;
   const e = clamp(Number(ecc) || 0, 0, 0.5);
 
-  // Mean anomaly relative to perihelion (~day 3, Jan 3)
   const M = ((day - 3) / SIDEREAL_YEAR_DAYS) * Math.PI * 2;
-  // Equation of center (radians)
   const eqCenterRad = 2 * e * Math.sin(M) + 1.25 * e * e * Math.sin(2 * M);
-  // Solar ecliptic longitude (radians) from Vernal Equinox (~day 79)
-  const lamMean = ((day - 79) / TROPICAL_YEAR_DAYS) * Math.PI * 2;
+  const lamMean = ((day - DAY_OF_YEAR_EQUINOX) / TROPICAL_YEAR_DAYS) * Math.PI * 2;
   const lamTrue = lamMean + eqCenterRad;
-  // Reduction to equator (radians)
   const y = Math.tan(effEpsRad * 0.5);
   const y2 = y * y;
   const reductionRad = -y2 * Math.sin(2 * lamTrue) + 0.5 * y2 * y2 * Math.sin(4 * lamTrue);
 
-  // Apparent RA minus Mean Longitude = reductionRad + eqCenterRad
-  // EoT = MST - alpha_app = -(eqCenterRad + reductionRad)
   const eotRad = -(eqCenterRad + reductionRad);
   const eotMin = eotRad * RAD2DEG * 4;
-
   const declinationDeg = Math.asin(clamp(Math.sin(epsDeg * DEG2RAD) * Math.sin(lamTrue), -1, 1)) * RAD2DEG;
   return {
     dayOfYear: day,
@@ -214,9 +243,6 @@ export function solveEquationOfTime(
   };
 }
 
-/**
- * Generates closed Analemma figure-8 points (EoT minutes vs Solar Declination deg).
- */
 export function computeAnalemmaPoints({
   tiltDeg = OBLIQUITY_EARTH_DEG,
   ecc = EARTH_ECCENTRICITY,
@@ -226,22 +252,15 @@ export function computeAnalemmaPoints({
   for (let i = 0; i < steps; i += 1) {
     const day = 1 + (i / steps) * 365;
     const sol = solveEquationOfTime(day, tiltDeg, ecc);
-    pts.push({
-      dayOfYear: day,
-      eotMin: sol.eotMin,
-      declinationDeg: sol.declinationDeg
-    });
+    pts.push({ dayOfYear: day, eotMin: sol.eotMin, declinationDeg: sol.declinationDeg });
   }
   return pts;
 }
 
-/**
- * Solar Day (24h 00m 00s) vs Sidereal Day (23h 56m 04.09s) rotation/orbit geometry.
- */
 export function solveSolarVsSidereal({ dayFraction = 0, dayOfYear = 79 } = {}) {
   const frac = clamp(Number(dayFraction) || 0, 0, 1.05);
   const elapsedSec = frac * SOLAR_DAY_SEC;
-  const siderealFrac = SIDEREAL_DAY_SEC / SOLAR_DAY_SEC; // ~0.99726957
+  const siderealFrac = SIDEREAL_DAY_SEC / SOLAR_DAY_SEC;
   const orbitAdvanceDeg = frac * DAILY_ORBIT_ADVANCE_DEG;
   const earthSpinDeg = (elapsedSec / SIDEREAL_DAY_SEC) * 360;
   const siderealComplete = elapsedSec >= SIDEREAL_DAY_SEC - 0.5;
@@ -263,15 +282,11 @@ export function solveSolarVsSidereal({ dayFraction = 0, dayOfYear = 79 } = {}) {
   };
 }
 
-/**
- * 25,772-year Axial Precession cone solver (North Celestial Pole sweeps around NEP).
- */
 export function solveAxialPrecession({ yearsOffset = 0, tiltDeg = OBLIQUITY_EARTH_DEG } = {}) {
   const yr = Number(yearsOffset) || 0;
   const epsDeg = clamp(Number(tiltDeg) || OBLIQUITY_EARTH_DEG, 0, 180);
   const cycleFrac = ((yr / PRECESSION_PERIOD_YR) % 1 + 1) % 1;
   const precessionAngleDeg = cycleFrac * 360;
-  // Equinox regresses westward along ecliptic (~50.29"/yr)
   const equinoxShiftDeg = -precessionAngleDeg;
 
   let nearestStar = POLE_STARS[0];

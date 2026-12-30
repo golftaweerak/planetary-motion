@@ -12,32 +12,32 @@ import {
   formatDayOfYearTh,
   formatHoursShort,
   applyTurntableDrag
-} from './core/physics-axial-time.js?v=6';
+} from './core/physics-axial-time.js?v=7';
 import {
   solvePlanetaryConfiguration,
   getConfigSnapOffsetDeg,
   advancePlanetaryConfigContinuous
-} from './core/physics-configurations.js?v=6';
-import { solveSynodicPeriod, solveSynodicAtDay } from './core/physics-synodic-retrograde.js?v=6';
-import { solveOrbitState, solveHohmannTransfer } from './core/physics-kepler.js?v=6';
+} from './core/physics-configurations.js?v=7';
+import { solveSynodicPeriod, solveSynodicAtDay } from './core/physics-synodic-retrograde.js?v=7';
+import { solveOrbitState, solveHohmannTransfer } from './core/physics-kepler.js?v=7';
 import {
   PM_BRIDGE_SCHEMA,
   QUICK_SCENARIOS,
   GLOSSARY_TERMS,
   getActiveParamSubview,
   computeDynamicMechanismSummary
-} from './core/scenarios.js?v=6';
+} from './core/scenarios.js?v=7';
 import {
   createInitialState,
   DEFAULT_STATE,
   LAB_MISSIONS,
   canUnlockMissionSolve,
   evaluateMission
-} from './core/missions.js?v=6';
-import { renderDiagram2D } from './render/diagram-2d.js?v=6';
-import { renderOrbit3D, setOrbit3DRedrawCallback, disposeOrbit3D, projectBodyHitTargets } from './render/diorama-orbit-3d.js?v=6';
-import { renderMiniChart } from './render/mini-chart.js?v=6';
-import { renderLiveCharts } from './render/charts.js?v=6';
+} from './core/missions.js?v=7';
+import { renderDiagram2D } from './render/diagram-2d.js?v=7';
+import { renderOrbit3D, setOrbit3DRedrawCallback, disposeOrbit3D, projectBodyHitTargets } from './render/diorama-orbit-3d.js?v=7';
+import { renderMiniChart } from './render/mini-chart.js?v=7';
+import { renderLiveCharts } from './render/charts.js?v=7';
 import { renderStaticMath, texToHtml } from '../share/math-core.js?v=10';
 import { parseSimBridgeParams } from '../share/sim-bridge.js?v=10';
 import { attachSharedLabControls, initPhysicsGoldenUx, syncCameraHintTip } from '../share/physics-lab-shell.js?v=10';
@@ -69,10 +69,10 @@ const SUB_VIEWS = {
   ],
   mode3: [
     { key: '3A', label: 'คาบซินอดิก' },
-    { key: '3B', label: 'บ่วงถอยหลัง' }
+    { key: '3B', label: 'ถอยหลังปรากฏ' }
   ],
   mode4: [
-    { key: '4A', label: 'พื้นที่กวาด & Vis-Viva' },
+    { key: '4A', label: 'กฎพื้นที่เท่ากัน & Vis-Viva' },
     { key: '4B', label: 'ถ่ายโอนโฮมันน์' }
   ]
 };
@@ -403,7 +403,7 @@ export function initPlanetaryMotionApp({ initAuroraSidebar, toggleColorMode }) {
     setVal('pm3AReadout', `S = ${synPer.synodicDays.toFixed(1)} วัน • P = ${synPer.siderealDays.toFixed(1)} วัน`);
     setIn('slSynDay3B', Math.round(Math.max(-180, Math.min(180, state.synodicDay))));
     setVal('slSynDay3BVal', `${Math.round(state.synodicDay) >= 0 ? '+' : ''}${Math.round(state.synodicDay)} วัน`);
-    setVal('lblSynDay3B', synPer.planet.type === 'inferior' ? 'วันเทียบร่วมทิศวงใน' : 'วันเทียบ Opposition');
+    setVal('lblSynDay3B', synPer.planet.type === 'inferior' ? 'วันเทียบร่วมทิศวงใน' : 'วันเทียบตำแหน่งตรงข้าม');
     setVal('pm3BReadout', `สถานะ: ${synNow.isRetrograde ? 'กำลังถอยหลัง (Retrograde)' : 'เดินหน้า (Prograde)'} • dλ/dt = ${synNow.dLonDtDegPerDay.toFixed(2)}°/วัน`);
 
     // 4A/4B
@@ -1094,7 +1094,7 @@ export function initPlanetaryMotionApp({ initAuroraSidebar, toggleColorMode }) {
     let html = '';
     if (sub === '1A') {
       html = `
-        <div class="pl-quick-item"><label for="qbDay">วันในปี <strong>${formatDayOfYearTh(state.dayOfYear)}</strong></label><input type="range" id="qbDay" min="1" max="365" step="1" value="${Math.round(state.dayOfYear)}"></div>
+        <div class="pl-quick-item"><label for="qbDay">วันที่ในรอบปี <strong>${formatDayOfYearTh(state.dayOfYear)}</strong></label><input type="range" id="qbDay" min="1" max="365" step="1" value="${Math.round(state.dayOfYear)}"></div>
         <div class="pl-quick-item"><label for="qbLat">ละติจูด <strong>${state.latDeg >= 0 ? `${state.latDeg}°N` : `${Math.abs(state.latDeg)}°S`}</strong></label><input type="range" id="qbLat" min="-90" max="90" step="1" value="${state.latDeg}"></div>`;
     } else if (sub === '1B') {
       const isPrec = state.mode1bKind === 'precession';

@@ -372,14 +372,14 @@ test('Engine v3.6 & SW Gate 19 invariants', () => {
   assert.ok(d3.includes('shaftRadius: 0.016'));
 
   const sw = fs.readFileSync(path.join(LAB_ROOT, 'sw.js'), 'utf8');
-  assert.ok(sw.includes("CACHE_NAME = 'planetary-motion-v6'"));
+  assert.ok(sw.includes("CACHE_NAME = 'planetary-motion-v7'"));
   assert.ok(sw.includes('skipWaiting()') && sw.includes('clients.claim()'));
   assert.ok(sw.includes("mode === 'navigate'") && sw.includes("cache: 'no-cache'"));
   assert.ok(sw.includes('ecliptic-sky-mini.js'));
 
   const html = fs.readFileSync(path.join(LAB_ROOT, 'index.html'), 'utf8');
-  assert.ok(html.includes('./styles/main.css?v=6'));
-  assert.ok(html.includes('./js/app.js?v=6'));
+  assert.ok(html.includes('./styles/main.css?v=7'));
+  assert.ok(html.includes('./js/app.js?v=7'));
   assert.ok(html.includes('data-webgl-only'));
   assert.ok(html.includes('id="pmDayNightBar"'));
 });
@@ -590,4 +590,34 @@ test('v6: #pmQuickBar labels use compact harmonized typography (0.76rem)', () =>
   const block = css.match(/#pmQuickBar\s+\.pl-quick-item\s+label\s*\{[^}]*\}/);
   assert.ok(block, 'Missing #pmQuickBar .pl-quick-item label rule');
   assert.ok(block[0].includes('font-size: 0.76rem;'), 'Quick-bar label must stay at 0.76rem');
+});
+
+test('v7: Natural textbook Thai terminology hygiene (zero English-to-Thai calques)', () => {
+  const banned = [
+    'บ่วงถอยหลัง',
+    'แดดเที่ยงสูง',
+    'ความคืบหน้าโฮมันน์',
+    'ความคืบหน้ารอบวัน',
+    'ความคืบหน้าเดินทาง',
+    'วันเทียบ Opposition',
+    'ปล่อยรอบถัดไป',
+    'พื้นที่กวาดเท่า '
+  ];
+  const files = [
+    path.join(LAB_ROOT, 'index.html'),
+    path.join(LAB_ROOT, 'manifest.webmanifest'),
+    ...fs.readdirSync(path.join(LAB_ROOT, 'js')).filter((f) => f.endsWith('.js')).map((f) => path.join(LAB_ROOT, 'js', f)),
+    ...fs.readdirSync(path.join(LAB_ROOT, 'js', 'core')).filter((f) => f.endsWith('.js')).map((f) => path.join(LAB_ROOT, 'js', 'core', f)),
+    ...fs.readdirSync(path.join(LAB_ROOT, 'js', 'render')).filter((f) => f.endsWith('.js')).map((f) => path.join(LAB_ROOT, 'js', 'render', f))
+  ];
+  const shareMiniHub = path.resolve(LAB_ROOT, '../share/ecliptic-sky-mini.js');
+  const shareMiniSt = path.resolve(LAB_ROOT, './share/ecliptic-sky-mini.js');
+  if (fs.existsSync(shareMiniHub)) files.push(shareMiniHub);
+  if (fs.existsSync(shareMiniSt)) files.push(shareMiniSt);
+  for (const fp of files) {
+    const src = fs.readFileSync(fp, 'utf8');
+    for (const term of banned) {
+      assert.equal(src.includes(term), false, `Found banned calque "${term}" in ${path.relative(LAB_ROOT, fp)}`);
+    }
+  }
 });

@@ -3,10 +3,10 @@
  * Pure DOM-free ES Module (zero forbidden curriculum tier labels, zero emojis).
  */
 
-import { solveAxialSeasons, solveEquationOfTime, solveAxialPrecession, formatHoursMinutesTh } from './physics-axial-time.js?v=6';
-import { solvePlanetaryConfiguration, SOLAR_HZ_BOUNDS } from './physics-configurations.js?v=6';
-import { solveSynodicPeriod, solveSynodicAtDay } from './physics-synodic-retrograde.js?v=6';
-import { solveOrbitState, solveHohmannTransfer } from './physics-kepler.js?v=6';
+import { solveAxialSeasons, solveEquationOfTime, solveAxialPrecession, formatHoursMinutesTh } from './physics-axial-time.js?v=7';
+import { solvePlanetaryConfiguration, SOLAR_HZ_BOUNDS } from './physics-configurations.js?v=7';
+import { solveSynodicPeriod, solveSynodicAtDay } from './physics-synodic-retrograde.js?v=7';
+import { solveOrbitState, solveHohmannTransfer } from './physics-kepler.js?v=7';
 
 export const PM_BRIDGE_SCHEMA = {
   defaultSub: '1A',
@@ -90,14 +90,14 @@ export const QUICK_SCENARIOS = Object.freeze([
   },
   {
     id: 'mars-retrograde-peak',
-    titleTh: 'กลางบ่วงถอยหลังดาวอังคาร',
+    titleTh: 'ช่วงดาวอังคารเคลื่อนที่ถอยหลัง',
     descTh: 'โลกแซงดาวอังคารทำให้เห็นดาวอังคารเดินย้อนกลับเทียบดาวฉากหลัง',
     patch: { activeMode: 'mode3', mode3SubView: '3B', synodicPlanetId: 'mars', synodicDay: 0 }
   },
   {
     id: 'kepler-comet-ecc',
     titleTh: 'วงโคจรรีมาก (e = 0.65)',
-    descTh: 'เปรียบเทียบความเร็วใกล้ดวงอาทิตย์ vs ไกลดวงอาทิตย์กับพื้นที่กวาดเท่า',
+    descTh: 'เปรียบเทียบความเร็วใกล้ดวงอาทิตย์ vs ไกลดวงอาทิตย์กับพื้นที่กวาดเท่ากัน',
     patch: { activeMode: 'mode4', mode4SubView: '4A', orbitAAu: 1.5, orbitEcc: 0.65, orbitMeanDeg: 8, showHzBand: true }
   },
   {
@@ -175,8 +175,8 @@ export const GLOSSARY_TERMS = Object.freeze({
     term: 'สมการ Vis-Viva & กฎเคปเลอร์',
     title: 'สมการ Vis-Viva & กฎเคปเลอร์',
     formulaLatex: 'v = \\sqrt{GM_{\\odot}\\left(\\frac{2}{r} - \\frac{1}{a}\\right)}',
-    definition: 'เชื่อมโยงความเร็วโคจรเข้ากับระยะห่างปัจจุบัน (r) และกึ่งแกนเอก (a) ยิ่งดาวเข้าใกล้ดวงอาทิตย์ยิ่งเคลื่อนที่เร็ว สอดคล้องกับกฎพื้นที่กวาดเท่าและกฎ P² = a³',
-    body: 'เชื่อมโยงความเร็วโคจรเข้ากับระยะห่างปัจจุบัน (r) และกึ่งแกนเอก (a) ยิ่งดาวเข้าใกล้ดวงอาทิตย์ยิ่งเคลื่อนที่เร็ว สอดคล้องกับกฎพื้นที่กวาดเท่าและกฎ P² = a³'
+    definition: 'เชื่อมโยงความเร็วโคจรเข้ากับระยะห่างปัจจุบัน (r) และกึ่งแกนเอก (a) ยิ่งดาวเข้าใกล้ดวงอาทิตย์ยิ่งเคลื่อนที่เร็ว สอดคล้องกับกฎพื้นที่กวาดเท่ากันและกฎ P² = a³',
+    body: 'เชื่อมโยงความเร็วโคจรเข้ากับระยะห่างปัจจุบัน (r) และกึ่งแกนเอก (a) ยิ่งดาวเข้าใกล้ดวงอาทิตย์ยิ่งเคลื่อนที่เร็ว สอดคล้องกับกฎพื้นที่กวาดเท่ากันและกฎ P² = a³'
   },
   HohmannTransfer: {
     term: 'วงโคจรถ่ายโอนโฮมันน์',
@@ -196,7 +196,7 @@ export function computeDynamicMechanismSummary(state) {
     return {
       title: `แกนขนาน & กลางวัน–กลางคืน (${s.dateTh})`,
       formulaLatex: '\\sin\\delta = \\sin\\varepsilon \\sin\\lambda_{\\odot}',
-      body: `δ = ${s.declinationDeg >= 0 ? '+' : ''}${s.declinationDeg.toFixed(1)}° • กลางคืน ${s.nightLabelTh} | กลางวัน ${s.dayLabelTh} • แดดเที่ยงสูง ${s.noonAltDeg.toFixed(1)}°${scaleNote}`
+      body: `δ = ${s.declinationDeg >= 0 ? '+' : ''}${s.declinationDeg.toFixed(1)}° • กลางคืน ${s.nightLabelTh} | กลางวัน ${s.dayLabelTh} • มุมเงยเที่ยงวัน ${s.noonAltDeg.toFixed(1)}°${scaleNote}`
     };
   }
   if (sub === '1B') {
@@ -238,7 +238,7 @@ export function computeDynamicMechanismSummary(state) {
   if (sub === '3B') {
     const s = solveSynodicAtDay({ planetId: state.synodicPlanetId, day: state.synodicDay });
     return {
-      title: `บ่วงถอยหลังปรากฏบนแถบจักรราศี (${s.planet.nameTh})`,
+      title: `การเคลื่อนที่ถอยหลังปรากฏบนแถบจักรราศี (${s.planet.nameTh})`,
       formulaLatex: '\\frac{d\\lambda}{dt} < 0',
       body: `วันที่ ${s.day >= 0 ? '+' : ''}${s.day.toFixed(0)} จากตำแหน่งตรงข้าม/ร่วมทิศ • ${s.isRetrograde ? 'กำลังถอยหลัง (Retrograde)' : 'เดินหน้า (Prograde)'} • dλ/dt = ${s.dLonDtDegPerDay >= 0 ? '+' : ''}${s.dLonDtDegPerDay.toFixed(2)}°/วัน${scaleNote}`
     };
@@ -260,7 +260,7 @@ export function computeDynamicMechanismSummary(state) {
     };
   }
   return {
-    title: 'กราฟวิเคราะห์กลศาสตร์วงโคจร',
+    title: 'กราฟวิเคราะห์วงโคจรดาวเคราะห์',
     formulaLatex: 'P^2 = a^3,\\quad \\frac{1}{S} = \\left|\\frac{1}{P_{\\oplus}} - \\frac{1}{P_p}\\right|',
     body: `กลางวัน ${latStr}: ${formatHoursMinutesTh(solveAxialSeasons({ dayOfYear: state.dayOfYear, latDeg: state.latDeg, tiltDeg: state.tiltDeg }).dayHours)}`
   };

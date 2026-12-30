@@ -3,10 +3,10 @@
  * Pure DOM-free ES Module (zero forbidden curriculum tier labels, zero emojis).
  */
 
-import { solveAxialSeasons, solveAxialPrecession } from './physics-axial-time.js?v=6';
-import { solvePlanetaryConfiguration } from './physics-configurations.js?v=6';
-import { solveSynodicAtDay } from './physics-synodic-retrograde.js?v=6';
-import { solveOrbitState, solveHohmannTransfer } from './physics-kepler.js?v=6';
+import { solveAxialSeasons, solveAxialPrecession } from './physics-axial-time.js?v=7';
+import { solvePlanetaryConfiguration } from './physics-configurations.js?v=7';
+import { solveSynodicAtDay } from './physics-synodic-retrograde.js?v=7';
+import { solveOrbitState, solveHohmannTransfer } from './physics-kepler.js?v=7';
 
 export const DEFAULT_STATE = Object.freeze({
   activeMode: 'mode1',
@@ -72,7 +72,7 @@ export const LAB_MISSIONS = Object.freeze([
     id: 'm1_june_solstice',
     titleTh: '1. ฤดูร้อนซีกเหนือ & กลางวันยาวสุด',
     goalTh: 'ตั้งวันที่ช่วงครีษมายัน (21 มิ.ย., วัน 165–180) และสังเกตความยาวกลางวันที่ละติจูด 15°N เกิน 12 ชม. 45 นาที',
-    hintTh: 'กดปุ่มลัด "21 มิ.ย." หรือเลื่อนสไลเดอร์วันในปีไปใกล้ 172',
+    hintTh: 'กดปุ่มลัด "21 มิ.ย." หรือเลื่อนสไลเดอร์วันที่ในรอบปีไปใกล้ 172',
     explainTh: 'ที่ครีษมายัน แกนโลกเหนือเอนเข้าหาดวงอาทิตย์มากที่สุด (δ = +23.44°) ทำให้กลางวันในซีกโลกเหนือยาวที่สุดของปี',
     solvePatch: { activeMode: 'mode1', mode1SubView: '1A', dayOfYear: 172, latDeg: 15, tiltDeg: 23.44 },
     checks: [
@@ -123,7 +123,7 @@ export const LAB_MISSIONS = Object.freeze([
     id: 'm5_mars_opposition',
     titleTh: '5. ดาวอังคารตำแหน่งตรงข้าม (Opposition)',
     goalTh: 'เปิดโหมดดาวเคราะห์วงนอก (2B) เลือกดาวอังคาร และปรับให้เกิด Opposition (ε ≥ 172°)',
-    hintTh: 'เลือกดาวอังคารแล้วกดปุ่มลัด "Opposition" เพื่อให้โลกอยู่ระหว่างดวงอาทิตย์กับดาวอังคาร',
+    hintTh: 'เลือกดาวอังคารแล้วกดปุ่มลัด "ตำแหน่งตรงข้าม" เพื่อให้โลกอยู่ระหว่างดวงอาทิตย์กับดาวอังคาร',
     explainTh: 'ณ ตำแหน่งตรงข้าม ดาวเคราะห์วงนอกจะอยู่ใกล้โลกที่สุด เต็มดวง (~100%) และขึ้นทางทิศตะวันออกตอนดวงอาทิตย์ตก',
     solvePatch: { activeMode: 'mode2', mode2SubView: '2B', configPlanetId: 'mars', configPhaseOffsetDeg: 0 },
     checks: [
@@ -139,10 +139,10 @@ export const LAB_MISSIONS = Object.freeze([
     titleTh: '6. บันทึกช่วงดาวอังคารเดินถอยหลัง',
     goalTh: 'ในโหมด 3B เลื่อนเวลาจนดาวอังคารกำลังเคลื่อนที่ถอยหลังปรากฏ (dλ/dt < 0)',
     hintTh: 'เลื่อนสไลเดอร์วันเข้าใกล้ 0 (ช่วงโลกแซงดาวอังคาร)',
-    explainTh: 'ขณะโลกโคจรวงในแซงดาวอังคาร ทิศของเส้นสายตาจะกวาดย้อนกลับเทียบดาวฉากหลัง ทำให้เห็นบ่วงถอยหลังบนแถบกลุ่มดาวจักรราศี',
+    explainTh: 'ขณะโลกโคจรวงในแซงดาวอังคาร ทิศของเส้นสายตาจะกวาดย้อนกลับเทียบดาวฉากหลัง ทำให้เห็นการเคลื่อนที่ถอยหลังปรากฏบนแถบกลุ่มดาวจักรราศี',
     solvePatch: { activeMode: 'mode3', mode3SubView: '3B', synodicPlanetId: 'mars', synodicDay: 0 },
     checks: [
-      { label: 'อยู่ในโหมด 3B บ่วงถอยหลัง', test: (s) => s.mode3SubView === '3B' },
+      { label: 'อยู่ในโหมด 3B ถอยหลังปรากฏ', test: (s) => s.mode3SubView === '3B' },
       { label: 'ดาวกำลังเดินถอยหลัง (dλ/dt < 0)', test: (s) => solveSynodicAtDay({ planetId: s.synodicPlanetId, day: s.synodicDay }).isRetrograde }
     ]
   },
@@ -150,7 +150,7 @@ export const LAB_MISSIONS = Object.freeze([
     id: 'm7_kepler_fast_perihelion',
     titleTh: '7. พิสูจน์กฎเคปเลอร์ข้อ 2 ที่จุดใกล้สุด',
     goalTh: 'ปรับวงโคจรให้มีความรีสูง (e ≥ 0.60) และเลื่อนตำแหน่งดาวไปใกล้ดวงอาทิตย์จนความเร็ว ≥ 42 km/s',
-    hintTh: 'ปรับความรี e = 0.65 และเลื่อนมุมเฉลี่ยไปใกล้ 0° (จุด Perihelion)',
+    hintTh: 'ปรับความรี e = 0.65 และเลื่อนมุมกวาดเฉลี่ยไปใกล้ 0° (จุด Perihelion)',
     explainTh: 'ตามกฎอนุรักษ์โมเมนตัมเชิงมุมและสมการ Vis-Viva ดาวเคราะห์จะเร่งความเร็วสูงสุดเมื่อผ่านจุดใกล้ดวงอาทิตย์ที่สุด',
     solvePatch: { activeMode: 'mode4', mode4SubView: '4A', orbitAAu: 1.5, orbitEcc: 0.65, orbitMeanDeg: 2 },
     checks: [
@@ -161,8 +161,8 @@ export const LAB_MISSIONS = Object.freeze([
   {
     id: 'm8_hohmann_mars_arrival',
     titleTh: '8. ส่งยานโฮมันน์ถึงดาวอังคาร',
-    goalTh: 'ในโหมด 4B เลือกปลายทางดาวอังคาร และเลื่อนความคืบหน้าการเดินทางจนยานเทียบวงโคจร (≥ 95%)',
-    hintTh: 'เลือกปลายทาง "ดาวอังคาร" แล้วเลื่อนความคืบหน้าวงโคจรถ่ายโอนไปที่ 100%',
+    goalTh: 'ในโหมด 4B เลือกปลายทางดาวอังคาร และเลื่อนตำแหน่งยานบนเส้นทางจนเทียบวงโคจร (≥ 95%)',
+    hintTh: 'เลือกปลายทาง "ดาวอังคาร" แล้วเลื่อนตำแหน่งยานบนเส้นทางไปที่ 100%',
     explainTh: 'ยานออกจากโลกด้วย Δv₁ ≈ 2.94 km/s เดินทางตามวงรีครึ่งรอบนาน ~259 วัน แล้วจุดเครื่องยนต์ครั้งที่ 2 (Δv₂ ≈ 2.65 km/s) เพื่อเข้าสู่วงโคจรดาวอังคาร',
     solvePatch: { activeMode: 'mode4', mode4SubView: '4B', hohmannTargetId: 'mars', hohmannProgress: 1.0, hohmannElapsedDays: null },
     checks: [

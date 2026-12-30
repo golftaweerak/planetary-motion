@@ -4,10 +4,10 @@
  */
 
 import { prepChartCanvas, getChartPalette, drawChartFrame, drawSeriesCurve } from '../../share/physics-charts-core.js?v=10';
-import { solveAxialSeasons, solveEquationOfTime } from '../core/physics-axial-time.js?v=6';
-import { solvePlanetaryConfiguration } from '../core/physics-configurations.js?v=6';
-import { computeRetrogradeTrack } from '../core/physics-synodic-retrograde.js?v=6';
-import { solveOrbitState, solveHohmannTransfer } from '../core/physics-kepler.js?v=6';
+import { solveAxialSeasons, solveEquationOfTime } from '../core/physics-axial-time.js?v=7';
+import { solvePlanetaryConfiguration } from '../core/physics-configurations.js?v=7';
+import { computeRetrogradeTrack } from '../core/physics-synodic-retrograde.js?v=7';
+import { solveOrbitState, solveHohmannTransfer } from '../core/physics-kepler.js?v=7';
 
 /**
  * Pure data builder exported for unit tests (exact axis & marker alignment).
@@ -117,7 +117,7 @@ export function computeMiniChartSeries(state) {
       xMax: 100,
       yMin: 0,
       yMax: maxV * 1.15,
-      xLabel: 'ความคืบหน้าโฮมันน์ (%)',
+      xLabel: 'ตำแหน่งยานบนเส้นทาง (%)',
       yLabel: 'อัตราเร็ว v (km/s)',
       pts,
       markerPt: { x: Math.min(100, (cur.progress || 0) * 100), y: cur.scSpeedKms },
@@ -139,7 +139,7 @@ export function computeMiniChartSeries(state) {
     xMax: 360,
     yMin: 0,
     yMax: maxV,
-    xLabel: 'มุมเฉลี่ย M (°)',
+    xLabel: 'มุมกวาดเฉลี่ย M (°)',
     yLabel: 'อัตราเร็ว v (km/s)',
     pts,
     markerPt: { x: ((Number(state.orbitMeanDeg) % 360) + 360) % 360, y: cur.speedKms },

@@ -6,13 +6,13 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="color-scheme" content="light dark">
   <meta name="theme-color" content="#060b19">
-  <meta name="description" content="ห้องปฏิบัติการจำลองกลศาสตร์วงโคจร ฤดูกาล วันสุริยคติ–ดาราคติ การส่ายแกนโลก ตำแหน่งปรากฏดาวเคราะห์ บ่วงถอยหลัง กฎเคปเลอร์ และวงโคจรถ่ายโอนโฮมันน์">
-  <title>กลศาสตร์วงโคจร — Planetary Motion Lab</title>
+  <meta name="description" content="ห้องปฏิบัติการจำลองวงโคจรดาวเคราะห์ ฤดูกาล วันสุริยคติ–ดาราคติ การส่ายแกนโลก ตำแหน่งปรากฏดาวเคราะห์ การเคลื่อนที่ถอยหลังปรากฏ กฎเคปเลอร์ และวงโคจรถ่ายโอนโฮมันน์">
+  <title>วงโคจรดาวเคราะห์ ฤดูกาล และระบบเวลา — Planetary Motion Lab</title>
   <link rel="manifest" href="./manifest.webmanifest">
   <link rel="icon" type="image/svg+xml" href="./assets/icon.svg">
   <link rel="stylesheet" href="./share/aurora-shell.css?v=10">
   <link rel="stylesheet" href="./share/physics-lab-shell.css?v=10">
-  <link rel="stylesheet" href="./styles/main.css?v=6">
+  <link rel="stylesheet" href="./styles/main.css?v=7">
 </head>
 
 <body class="pl-stage-view">
@@ -37,7 +37,7 @@
           <ellipse cx="12" cy="12" rx="10" ry="4.4" transform="rotate(-18 12 12)"></ellipse>
           <circle cx="20" cy="9" r="1.4" fill="currentColor"></circle>
         </svg>
-        <span class="brand-title">กลศาสตร์วงโคจร</span>
+        <span class="brand-title">วงโคจรดาวเคราะห์</span>
       </a>
     </div>
 
@@ -125,7 +125,7 @@
     </div>
   </header>
 
-  <aside id="controlSidebar" class="gg-aurora-sidebar" aria-label="แผงควบคุมกลศาสตร์วงโคจร">
+  <aside id="controlSidebar" class="gg-aurora-sidebar" aria-label="แผงควบคุมวงโคจรดาวเคราะห์">
     <div class="gg-aurora-surface">
       <div class="gg-aurora-glow" aria-hidden="true"></div>
       <div class="gg-sidebar-header">
@@ -184,7 +184,7 @@
               <button type="button" class="pm-jump-btn" data-day-jump="355">21 ธ.ค.</button>
             </div>
             <div class="pl-field">
-              <div class="pl-field-head"><label for="slDayOfYear">วันในปี (<span data-latex="d">d</span>)</label><span class="pl-val" id="slDayOfYearVal">20 มี.ค. (79)</span></div>
+              <div class="pl-field-head"><label for="slDayOfYear">วันที่ในรอบปี (<span data-latex="d">d</span>)</label><span class="pl-val" id="slDayOfYearVal">20 มี.ค. (79)</span></div>
               <input type="range" id="slDayOfYear" min="1" max="365" step="1" value="79">
             </div>
             <div class="pl-field">
@@ -233,7 +233,7 @@
                 <button type="button" class="pm-jump-btn" data-sol-jump="1">วันสุริยคติ 24h</button>
               </div>
               <div class="pl-field">
-                <div class="pl-field-head"><label for="slSolarDayFrac">ความคืบหน้ารอบวัน</label><span class="pl-val" id="slSolarDayFracVal">15:36 น.</span></div>
+                <div class="pl-field-head"><label for="slSolarDayFrac">เวลาในรอบวัน</label><span class="pl-val" id="slSolarDayFracVal">15:36 น.</span></div>
                 <input type="range" id="slSolarDayFrac" min="0" max="1" step="0.01" value="0.65">
               </div>
               <div class="pm-readout-pill" id="pm1bSolarReadout">วันดาราคติ 23 ชม. 56 นาที 4 วิ • ต่าง 3 นาที 56 วิ</div>
@@ -283,10 +283,10 @@
               <button type="button" class="pl-seg-btn" data-cfg-planet="neptune">เนปจูน</button>
             </div>
             <div class="pm-jump-row">
-              <button type="button" class="pm-jump-btn" data-cfg-snap="opposition">Opposition</button>
+              <button type="button" class="pm-jump-btn" data-cfg-snap="opposition">ตำแหน่งตรงข้าม</button>
               <button type="button" class="pm-jump-btn" data-cfg-snap="east-quadrature">ตั้งฉาก E</button>
               <button type="button" class="pm-jump-btn" data-cfg-snap="west-quadrature">ตั้งฉาก W</button>
-              <button type="button" class="pm-jump-btn" data-cfg-snap="conjunction">Conjunction</button>
+              <button type="button" class="pm-jump-btn" data-cfg-snap="conjunction">ตำแหน่งร่วมทิศ</button>
             </div>
             <div class="pl-field">
               <div class="pl-field-head"><label for="slCfgOffset2B">มุมเฟสวงโคจรเทียบโลก</label><span class="pl-val" id="slCfgOffset2BVal">-45°</span></div>
@@ -314,7 +314,7 @@
 
           <!-- 3B: Retrograde Loop -->
           <div class="gg-rpg-card pl-card pl-subview-group" data-param-subview="3B" hidden>
-            <h3 class="pl-card-title">บ่วงถอยหลังบนแถบจักรราศี</h3>
+            <h3 class="pl-card-title">การเคลื่อนที่ถอยหลังปรากฏบนแถบจักรราศี</h3>
             <div class="pl-seg">
               <button type="button" class="pl-seg-btn" data-syn-planet="venus">ศุกร์</button>
               <button type="button" class="pl-seg-btn is-active" data-syn-planet="mars">อังคาร</button>
@@ -322,7 +322,7 @@
               <button type="button" class="pl-seg-btn" data-syn-planet="saturn">เสาร์</button>
             </div>
             <div class="pl-field">
-              <div class="pl-field-head"><label for="slSynDay3B" id="lblSynDay3B">วันเทียบ Opposition</label><span class="pl-val" id="slSynDay3BVal">+110 วัน</span></div>
+              <div class="pl-field-head"><label for="slSynDay3B" id="lblSynDay3B">วันเทียบตำแหน่งตรงข้าม</label><span class="pl-val" id="slSynDay3BVal">+110 วัน</span></div>
               <input type="range" id="slSynDay3B" min="-180" max="180" step="1" value="110">
             </div>
             <div class="pm-readout-pill" id="pm3BReadout">สถานะ: เดินหน้า (Prograde)</div>
@@ -330,7 +330,7 @@
 
           <!-- 4A: Kepler's Laws & Vis-Viva -->
           <div class="gg-rpg-card pl-card pl-subview-group" data-param-subview="4A" hidden>
-            <h3 class="pl-card-title">กฎเคปเลอร์ &amp; พื้นที่กวาดเท่า</h3>
+            <h3 class="pl-card-title">กฎเคปเลอร์ &amp; พื้นที่กวาดเท่ากัน</h3>
             <div class="pl-field">
               <div class="pl-field-head"><label for="slOrbitA">กึ่งแกนเอก (<span data-latex="a">a</span>)</label><span class="pl-val" id="slOrbitAVal">1.50 AU</span></div>
               <input type="range" id="slOrbitA" min="0.4" max="5.5" step="0.05" value="1.5">
@@ -340,7 +340,7 @@
               <input type="range" id="slOrbitE" min="0" max="0.82" step="0.01" value="0.35">
             </div>
             <div class="pl-field">
-              <div class="pl-field-head"><label for="slOrbitM">มุมเฉลี่ย (<span data-latex="M">M</span>)</label><span class="pl-val" id="slOrbitMVal">65°</span></div>
+              <div class="pl-field-head"><label for="slOrbitM">มุมกวาดเฉลี่ย (<span data-latex="M">M</span>)</label><span class="pl-val" id="slOrbitMVal">65°</span></div>
               <input type="range" id="slOrbitM" min="0" max="360" step="1" value="65">
             </div>
             <div class="pm-readout-pill" id="pm4AReadout">P = 1.84 ปี • v = 24.3 km/s</div>
@@ -357,10 +357,10 @@
             </div>
             <div class="pl-seg">
               <button type="button" class="pl-seg-btn is-active" data-hoh-loop="coast">โคจรต่อเนื่อง</button>
-              <button type="button" class="pl-seg-btn" data-hoh-loop="auto-window">ปล่อยรอบถัดไป</button>
+              <button type="button" class="pl-seg-btn" data-hoh-loop="auto-window">รอหน้าต่างปล่อยรอบใหม่</button>
             </div>
             <div class="pl-field">
-              <div class="pl-field-head"><label for="slHohProg">ความคืบหน้าเดินทาง</label><span class="pl-val" id="slHohProgVal">0%</span></div>
+              <div class="pl-field-head"><label for="slHohProg">ตำแหน่งยานบนเส้นทาง</label><span class="pl-val" id="slHohProgVal">0%</span></div>
               <input type="range" id="slHohProg" min="0" max="100" step="1" value="0">
             </div>
             <div class="pm-readout-pill" id="pm4BReadout">Δv รวม 5.59 km/s • 259 วัน</div>
@@ -415,9 +415,9 @@
   </aside>
 
   <main class="gg-workspace-main">
-    <section id="panelStage" class="pl-stage-panel" aria-label="พื้นที่จำลองกลศาสตร์วงโคจร 3 มิติ">
+    <section id="panelStage" class="pl-stage-panel" aria-label="พื้นที่จำลองวงโคจรดาวเคราะห์ 3 มิติ">
       <div class="pl-canvas-wrap">
-        <canvas id="pmCanvas" class="pl-canvas" tabindex="0" aria-label="ภาพจำลองกลศาสตร์วงโคจร 3 มิติ"></canvas>
+        <canvas id="pmCanvas" class="pl-canvas" tabindex="0" aria-label="ภาพจำลองวงโคจรดาวเคราะห์ 3 มิติ"></canvas>
       </div>
 
       <div class="pl-stage-top">
@@ -452,7 +452,7 @@
           <button type="button" class="pl-mini-btn" id="pmMechCloseBtn" aria-label="ซ่อนสรุปกลไก">ซ่อน</button>
         </div>
         <div id="pmMechFormula" class="pl-mech-formula"></div>
-        <div id="pmMechBody">ปรับวันในปีและละติจูดเพื่อสังเกตความยาวกลางวัน–กลางคืน</div>
+        <div id="pmMechBody">ปรับวันที่ในรอบปีและละติจูดเพื่อสังเกตความยาวกลางวัน–กลางคืน</div>
       </aside>
 
       <aside class="pl-mission-hud" id="pmMissionHud" hidden aria-live="polite">
@@ -513,10 +513,10 @@
     <section id="panelCharts" class="pl-charts-panel" hidden aria-label="กราฟวิเคราะห์ข้อมูล">
       <div class="pl-charts-header">
         <div class="pl-charts-header-row">
-          <h2>กราฟวิเคราะห์กลศาสตร์วงโคจร</h2>
+          <h2>กราฟวิเคราะห์วงโคจรดาวเคราะห์</h2>
           <button type="button" class="pl-chip-btn pl-charts-sheet-btn" id="pmChartsSheetBtn">ปรับค่าทั้งหมด</button>
         </div>
-        <p>เชื่อมโยงความยาวกลางวันตามละติจูด มุมห่างและดิถีดาวเคราะห์ บ่วงถอยหลังปรากฏ และกฎข้อที่ 3 ของเคปเลอร์</p>
+        <p>เชื่อมโยงความยาวกลางวันตามละติจูด มุมห่างและดิถีดาวเคราะห์ การเคลื่อนที่ถอยหลังปรากฏ และกฎข้อที่ 3 ของเคปเลอร์</p>
       </div>
       <div class="pl-chart-grid">
         <article class="pl-chart-card">
@@ -585,12 +585,12 @@
 
   <dialog id="guideDialog" class="pl-guide-dialog" aria-labelledby="guideTitle">
     <div class="pl-guide-head">
-      <h2 id="guideTitle">คู่มือสรุป: กลศาสตร์วงโคจร ฤดูกาล และดาวเคราะห์ปรากฏ</h2>
+      <h2 id="guideTitle">คู่มือสรุป: วงโคจรดาวเคราะห์ ฤดูกาล และระบบเวลา</h2>
       <button type="button" class="pl-icon-close" id="closeGuideBtn" aria-label="ปิดคู่มือ">&times;</button>
     </div>
     <p><strong>1. แกนหมุน ฤดูกาล &amp; เวลา:</strong> แกนโลกเอียง 23.44° ขนานทิศเดิมตลอดปี ทำให้ซีกโลกเหนือ–ใต้สลับรับแสงไม่เท่ากัน วันดาราคติสั้นกว่าวันสุริยคติ ~3 นาที 56 วินาที และแกนโลกส่ายเป็นกรวยครบรอบทุก 25,772 ปี</p>
     <p><strong>2. ตำแหน่งปรากฏ &amp; มุมห่าง:</strong> ดาวเคราะห์วงในมีมุมห่างสูงสุดจำกัด (ดาวศุกร์ ≤ 46.3°) ส่วนดาวเคราะห์วงนอกเกิดตำแหน่งตรงข้าม (Opposition) ที่สว่างและใกล้โลกที่สุด</p>
-    <p><strong>3. คาบซินอดิก &amp; ถอยหลังปรากฏ:</strong> <span data-latex="\frac{1}{S} = \left|\frac{1}{P_{\oplus}} - \frac{1}{P_p}\right|">1/S = |1/P<sub>E</sub> − 1/P<sub>p</sub>|</span> ขณะโลกแซงดาวเคราะห์วงนอก เส้นสายตาจะกวาดย้อนทิศเกิดบ่วงถอยหลังบนแถบจักรราศี</p>
+    <p><strong>3. คาบซินอดิก &amp; ถอยหลังปรากฏ:</strong> <span data-latex="\frac{1}{S} = \left|\frac{1}{P_{\oplus}} - \frac{1}{P_p}\right|">1/S = |1/P<sub>E</sub> − 1/P<sub>p</sub>|</span> ขณะโลกแซงดาวเคราะห์วงนอก เส้นสายตาจะกวาดย้อนทิศเกิดการเคลื่อนที่ถอยหลังปรากฏบนแถบจักรราศี</p>
     <p><strong>4. กฎเคปเลอร์ &amp; โฮมันน์:</strong> <span data-latex="P^2 = a^3">P² = a³</span> และ <span data-latex="v = \sqrt{GM_{\odot}(2/r - 1/a)}">v = √(GM⊙(2/r − 1/a))</span> ใช้คำนวณวงโคจรถ่ายโอนโฮมันน์ประหยัดพลังงานระหว่างดาวเคราะห์</p>
   </dialog>
 
@@ -605,7 +605,7 @@
 
   <script type="module">
     import { initAuroraSidebar, toggleColorMode } from './share/aurora-sidebar.js?v=10';
-    import { initPlanetaryMotionApp } from './js/app.js?v=6';
+    import { initPlanetaryMotionApp } from './js/app.js?v=7';
     initPlanetaryMotionApp({ initAuroraSidebar, toggleColorMode });
   </script>
 </body>

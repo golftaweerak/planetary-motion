@@ -4,10 +4,10 @@
  */
 
 import { prepChartCanvas, getChartPalette, drawChartFrame, drawSeriesCurve } from '../../share/physics-charts-core.js?v=10';
-import { solveAxialSeasons } from '../core/physics-axial-time.js?v=6';
-import { SOLAR_SYSTEM_PLANETS, solvePlanetaryConfiguration } from '../core/physics-configurations.js?v=6';
-import { computeRetrogradeTrack, solveSynodicPeriod } from '../core/physics-synodic-retrograde.js?v=6';
-import { solveOrbitState } from '../core/physics-kepler.js?v=6';
+import { solveAxialSeasons } from '../core/physics-axial-time.js?v=7';
+import { SOLAR_SYSTEM_PLANETS, solvePlanetaryConfiguration } from '../core/physics-configurations.js?v=7';
+import { computeRetrogradeTrack, solveSynodicPeriod } from '../core/physics-synodic-retrograde.js?v=7';
+import { solveOrbitState } from '../core/physics-kepler.js?v=7';
 
 const THAI_FONT = "'Sarabun', 'Kanit', 'Noto Sans Thai', sans-serif";
 
@@ -124,7 +124,7 @@ export function renderLiveCharts(state, isDark = true) {
     const maxY = Math.max(...vals) + 6;
     const frame = drawChartFrame(ctx, w, h, {
       xMin: track.tStart, xMax: track.tEnd, yMin: minY, yMax: maxY,
-      xLabel: isInferior ? 'วันเทียบร่วมทิศวงใน' : 'วันเทียบ Opposition',
+      xLabel: isInferior ? 'วันเทียบร่วมทิศวงใน' : 'วันเทียบตำแหน่งตรงข้าม',
       yLabel: 'λ ต่อเนื่อง (°)',
       xTicks: 4, yTicks: 4,
       xFormat: (v) => `${Math.round(v)}`,

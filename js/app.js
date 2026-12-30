@@ -12,32 +12,32 @@ import {
   formatDayOfYearTh,
   formatHoursShort,
   applyTurntableDrag
-} from './core/physics-axial-time.js?v=11';
+} from './core/physics-axial-time.js?v=12';
 import {
   solvePlanetaryConfiguration,
   getConfigSnapOffsetDeg,
   advancePlanetaryConfigContinuous
-} from './core/physics-configurations.js?v=11';
-import { solveSynodicPeriod, solveSynodicAtDay } from './core/physics-synodic-retrograde.js?v=11';
-import { solveOrbitState, solveHohmannTransfer } from './core/physics-kepler.js?v=11';
+} from './core/physics-configurations.js?v=12';
+import { solveSynodicPeriod, solveSynodicAtDay } from './core/physics-synodic-retrograde.js?v=12';
+import { solveOrbitState, solveHohmannTransfer } from './core/physics-kepler.js?v=12';
 import {
   PM_BRIDGE_SCHEMA,
   QUICK_SCENARIOS,
   GLOSSARY_TERMS,
   getActiveParamSubview,
   computeDynamicMechanismSummary
-} from './core/scenarios.js?v=11';
+} from './core/scenarios.js?v=12';
 import {
   createInitialState,
   DEFAULT_STATE,
   LAB_MISSIONS,
   canUnlockMissionSolve,
   evaluateMission
-} from './core/missions.js?v=11';
-import { renderDiagram2D } from './render/diagram-2d.js?v=11';
-import { renderOrbit3D, setOrbit3DRedrawCallback, disposeOrbit3D, projectBodyHitTargets } from './render/diorama-orbit-3d.js?v=11';
-import { renderMiniChart } from './render/mini-chart.js?v=11';
-import { renderLiveCharts } from './render/charts.js?v=11';
+} from './core/missions.js?v=12';
+import { renderDiagram2D } from './render/diagram-2d.js?v=12';
+import { renderOrbit3D, setOrbit3DRedrawCallback, disposeOrbit3D, projectBodyHitTargets } from './render/diorama-orbit-3d.js?v=12';
+import { renderMiniChart } from './render/mini-chart.js?v=12';
+import { renderLiveCharts } from './render/charts.js?v=12';
 import { renderStaticMath, texToHtml } from '../share/math-core.js?v=13';
 import { parseSimBridgeParams } from '../share/sim-bridge.js?v=13';
 import { attachSharedLabControls, initPhysicsGoldenUx, syncCameraHintTip } from '../share/physics-lab-shell.js?v=13';
@@ -1306,7 +1306,7 @@ export function initPlanetaryMotionApp({ initAuroraSidebar, toggleColorMode }) {
     isEmbed,
     ids: { embedOpenBtn: 'pmEmbedOpenBtn' },
     getActiveSubView: () => getActiveParamSubview(state),
-    renderDiagram2D: (c, w, h, s, opts) => renderDiagram2D(c, w, h, s, opts?.printWhite ? false : isDarkMode()),
+    renderDiagram2D: (c, rect, s, opts) => renderDiagram2D(c, rect.w, rect.h, s, opts?.printWhite ? false : isDarkMode()),
     setPlaying,
     syncViewModeUi,
     updateHud: updateReadoutsAndHud,

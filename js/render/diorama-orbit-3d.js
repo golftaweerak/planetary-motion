@@ -35,22 +35,22 @@ import {
   POLE_STARS,
   SEASON_MARKS,
   DEG2RAD
-} from '../core/physics-axial-time.js?v=11';
+} from '../core/physics-axial-time.js?v=12';
 import {
   SOLAR_HZ_BOUNDS,
   solvePlanetaryConfiguration,
   computeSolarTrueScaleGeometry,
   computeSchematicBodyRadii
-} from '../core/physics-configurations.js?v=11';
+} from '../core/physics-configurations.js?v=12';
 import {
   computeRetrogradeTrack,
   solveSynodicAtDay
-} from '../core/physics-synodic-retrograde.js?v=11';
+} from '../core/physics-synodic-retrograde.js?v=12';
 import {
   solveOrbitState,
   computeEqualAreaSectors,
   solveHohmannTransfer
-} from '../core/physics-kepler.js?v=11';
+} from '../core/physics-kepler.js?v=12';
 import {
   drawCleanLabel,
   getCleanLabelColors,
@@ -64,7 +64,7 @@ import {
   filterLabelsOutsideRects,
   resetPmOverlayRects,
   recordPmOverlayRect
-} from './diagram-2d.js?v=11';
+} from './diagram-2d.js?v=12';
 
 export const SLIM_VECTOR_SPEC = Object.freeze({
   shaftRadius: 0.016,

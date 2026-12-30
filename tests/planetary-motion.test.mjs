@@ -372,14 +372,14 @@ test('Engine v3.6 & SW Gate 19 invariants', () => {
   assert.ok(d3.includes('shaftRadius: 0.016'));
 
   const sw = fs.readFileSync(path.join(LAB_ROOT, 'sw.js'), 'utf8');
-  assert.ok(sw.includes("CACHE_NAME = 'planetary-motion-v11'"));
+  assert.ok(sw.includes("CACHE_NAME = 'planetary-motion-v12'"));
   assert.ok(sw.includes('skipWaiting()') && sw.includes('clients.claim()'));
   assert.ok(sw.includes("mode === 'navigate'") && sw.includes("cache: 'no-cache'"));
   assert.ok(sw.includes('ecliptic-sky-mini.js'));
 
   const html = fs.readFileSync(path.join(LAB_ROOT, 'index.html'), 'utf8');
-  assert.ok(html.includes('./styles/main.css?v=11'));
-  assert.ok(html.includes('./js/app.js?v=11'));
+  assert.ok(html.includes('./styles/main.css?v=12'));
+  assert.ok(html.includes('./js/app.js?v=12'));
   assert.ok(html.includes('data-webgl-only'));
   assert.ok(html.includes('id="pmDayNightBar"'));
 });
@@ -631,4 +631,34 @@ test('v7: Natural textbook Thai terminology hygiene (zero English-to-Thai calque
       assert.equal(src.includes(term), false, `Found banned calque "${term}" in ${path.relative(LAB_ROOT, fp)}`);
     }
   }
+});
+
+test('v12: PNG export 4-arg adapter invokes renderDiagram2D without TypeError', async () => {
+  const { renderDiagram2D } = await import('../js/render/diagram-2d.js');
+  const { createInitialState } = await import('../js/core/missions.js');
+  const appSrc = fs.readFileSync(path.join(LAB_ROOT, 'js', 'app.js'), 'utf8');
+  assert.ok(
+    appSrc.includes('renderDiagram2D: (c, rect, s, opts) => renderDiagram2D(c, rect.w, rect.h, s'),
+    'attachSharedLabControls must use 4-arg (c, rect, s, opts) adapter for exportDiagramPng'
+  );
+  const grad = { addColorStop() {} };
+  const mockCtx = {
+    save() {}, restore() {}, beginPath() {}, closePath() {}, moveTo() {}, lineTo() {},
+    arc() {}, ellipse() {}, rect() {}, roundRect() {}, fill() {}, stroke() {}, clip() {},
+    translate() {}, rotate() {}, scale() {}, setTransform() {}, setLineDash() {},
+    fillRect() {}, strokeRect() {}, clearRect() {}, fillText() {}, strokeText() {},
+    measureText: (t) => ({ width: String(t).length * 7 }),
+    createLinearGradient: (x0, y0, x1, y1) => {
+      if (![x0, y0, x1, y1].every(Number.isFinite)) throw new TypeError('non-finite gradient');
+      return grad;
+    },
+    createRadialGradient: (x0, y0, r0, x1, y1, r1) => {
+      if (![x0, y0, r0, x1, y1, r1].every(Number.isFinite)) throw new TypeError('non-finite gradient');
+      return grad;
+    }
+  };
+  const adapter = (c, rect, s, opts) => renderDiagram2D(c, rect.w, rect.h, s, opts?.printWhite ? false : true);
+  assert.doesNotThrow(() => {
+    adapter(mockCtx, { x: 0, y: 0, w: 800, h: 450 }, createInitialState(), { isDark: false, printWhite: true, hideHeader: true });
+  });
 });

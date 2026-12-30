@@ -3,7 +3,7 @@
  * Pure DOM-free ES Module (zero external dependencies).
  */
 
-import { getPlanetById, DEG2RAD, RAD2DEG, wrapDeg360, wrapDeg180 } from './physics-configurations.js?v=11';
+import { getPlanetById, DEG2RAD, RAD2DEG, wrapDeg360, wrapDeg180 } from './physics-configurations.js?v=12';
 
 export const EARTH_PERIOD_YR = 1.0;
 export const EARTH_PERIOD_DAYS = 365.25636;

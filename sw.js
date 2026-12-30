@@ -1,5 +1,5 @@
 const CACHE_PREFIX = 'planetary-motion-';
-const CACHE_NAME = 'planetary-motion-v11';
+const CACHE_NAME = 'planetary-motion-v12';
 
 const PRECACHE_URLS = [
   './',
@@ -137,7 +137,7 @@ self.addEventListener('fetch', (event) => {
           }
           return res;
         })
-        .catch(() => matchCurrentCache(req, { ignoreSearch: true }))
+        .catch(() => matchCurrentCache(req, { ignoreSearch: true }).then((c) => c || Response.error()))
     );
     return;
   }

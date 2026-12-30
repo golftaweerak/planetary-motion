@@ -3,7 +3,7 @@
  * Pure DOM-free ES Module (zero external dependencies).
  */
 
-import { getPlanetById, DEG2RAD, RAD2DEG, wrapDeg360, wrapDeg180 } from './physics-configurations.js?v=2';
+import { getPlanetById, DEG2RAD, RAD2DEG, wrapDeg360, wrapDeg180 } from './physics-configurations.js?v=3';
 
 export const EARTH_PERIOD_YR = 1.0;
 export const EARTH_PERIOD_DAYS = 365.25636;
@@ -53,12 +53,19 @@ function sampleHelioPos(planet, day, incScale = 1.0) {
   const omegaP = (Math.PI * 2) / planet.pDays;
   const theta = omegaP * day;
   const incRad = planet.incDeg * incScale * DEG2RAD;
+  const omegaNode = -25 * DEG2RAD;
+  const u = theta - omegaNode;
+  const cosO = Math.cos(omegaNode);
+  const sinO = Math.sin(omegaNode);
+  const cosU = Math.cos(u);
+  const sinU = Math.sin(u);
+  const cosI = Math.cos(incRad);
+  const sinI = Math.sin(incRad);
   const r = planet.aAu;
-  const arg = theta + 25 * DEG2RAD;
   return {
-    x: r * Math.cos(theta),
-    y: r * Math.sin(theta) * Math.cos(incRad),
-    z: r * Math.sin(arg) * Math.sin(incRad)
+    x: r * (cosO * cosU - sinO * sinU * cosI),
+    y: r * (sinO * cosU + cosO * sinU * cosI),
+    z: r * (sinU * sinI)
   };
 }
 

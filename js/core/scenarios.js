@@ -3,10 +3,10 @@
  * Pure DOM-free ES Module (zero forbidden curriculum tier labels, zero emojis).
  */
 
-import { solveAxialSeasons, solveEquationOfTime, solveAxialPrecession, formatHoursMinutesTh } from './physics-axial-time.js?v=2';
-import { solvePlanetaryConfiguration, SOLAR_HZ_BOUNDS } from './physics-configurations.js?v=2';
-import { solveSynodicPeriod, solveSynodicAtDay } from './physics-synodic-retrograde.js?v=2';
-import { solveOrbitState, solveHohmannTransfer } from './physics-kepler.js?v=2';
+import { solveAxialSeasons, solveEquationOfTime, solveAxialPrecession, formatHoursMinutesTh } from './physics-axial-time.js?v=3';
+import { solvePlanetaryConfiguration, SOLAR_HZ_BOUNDS } from './physics-configurations.js?v=3';
+import { solveSynodicPeriod, solveSynodicAtDay } from './physics-synodic-retrograde.js?v=3';
+import { solveOrbitState, solveHohmannTransfer } from './physics-kepler.js?v=3';
 
 export const PM_BRIDGE_SCHEMA = {
   defaultSub: '1A',
@@ -36,7 +36,8 @@ export const PM_BRIDGE_SCHEMA = {
     { key: 'e', stateKey: 'orbitEcc', type: 'number', min: 0, max: 0.85 },
     { key: 'nu', stateKey: 'orbitMeanDeg', type: 'number', min: 0, max: 360 },
     { key: 'hTarget', stateKey: 'hohmannTargetId', type: 'enum', allowed: ['mercury', 'venus', 'mars', 'jupiter'] },
-    { key: 'hProg', stateKey: 'hohmannProgress', type: 'number', min: 0, max: 1 }
+    { key: 'hProg', stateKey: 'hohmannProgress', type: 'number', min: 0, max: 1 },
+    { key: 'scale1to1', stateKey: 'trueScale', type: 'bool' }
   ]
 };
 
@@ -59,7 +60,7 @@ export const QUICK_SCENARIOS = Object.freeze([
   {
     id: 'arctic-midnight-sun',
     titleTh: 'พระอาทิตย์เที่ยงคืน (72°N)',
-    descTh: 'กลางวันเต็ม 24 ชม. ที่ขั้วโลกเหนือในช่วงเดือนมิถุนายน',
+    descTh: 'กลางวันเต็ม 24 ชม. เหนือวงกลมอาร์กติก (72°N) ในช่วงเดือนมิถุนายน',
     patch: { activeMode: 'mode1', mode1SubView: '1A', dayOfYear: 172, latDeg: 72, tiltDeg: 23.44 }
   },
   {
@@ -102,77 +103,99 @@ export const QUICK_SCENARIOS = Object.freeze([
     id: 'hohmann-mars',
     titleTh: 'ถ่ายโอนโฮมันน์: โลก → ดาวอังคาร',
     descTh: 'ใช้เวลา ~259 วัน มุมนำหน้า ~44.3° ประหยัดเชื้อเพลิงที่สุด',
-    patch: { activeMode: 'mode4', mode4SubView: '4B', hohmannTargetId: 'mars', hohmannProgress: 0.5 }
+    patch: { activeMode: 'mode4', mode4SubView: '4B', hohmannTargetId: 'mars', hohmannProgress: 0.5, hohmannElapsedDays: null }
   },
   {
     id: 'hohmann-venus',
     titleTh: 'ถ่ายโอนโฮมันน์: โลก → ดาวศุกร์',
     descTh: 'ลดความเร็วเพื่อตกเข้าสู่วงโคจรชั้นในไปยังดาวศุกร์',
-    patch: { activeMode: 'mode4', mode4SubView: '4B', hohmannTargetId: 'venus', hohmannProgress: 0.5 }
+    patch: { activeMode: 'mode4', mode4SubView: '4B', hohmannTargetId: 'venus', hohmannProgress: 0.5, hohmannElapsedDays: null }
   }
 ]);
 
 export const GLOSSARY_TERMS = Object.freeze({
   AxialParallelism: {
     term: 'ความขนานของแกนหมุน',
+    title: 'ความขนานของแกนหมุน',
     formulaLatex: '\\sin\\delta = \\sin\\varepsilon \\sin\\lambda_{\\odot}',
-    definition: 'แกนหมุนของโลกชี้ไปในทิศเดิมตลอดการโคจรรอบดวงอาทิตย์ ทำให้ซีกโลกเหนือและใต้สลับกันเอนเข้าหาและออกห่างจากดวงอาทิตย์ เกิดฤดูกาลและความยาวกลางวัน–กลางคืนต่างกัน'
+    definition: 'แกนหมุนของโลกชี้ไปในทิศเดิมตลอดการโคจรรอบดวงอาทิตย์ ทำให้ซีกโลกเหนือและใต้สลับกันเอนเข้าหาและออกห่างจากดวงอาทิตย์ เกิดฤดูกาลและความยาวกลางวัน–กลางคืนต่างกัน',
+    body: 'แกนหมุนของโลกชี้ไปในทิศเดิมตลอดการโคจรรอบดวงอาทิตย์ ทำให้ซีกโลกเหนือและใต้สลับกันเอนเข้าหาและออกห่างจากดวงอาทิตย์ เกิดฤดูกาลและความยาวกลางวัน–กลางคืนต่างกัน (sin δ = sin ε · sin λ)'
   },
   SolarSiderealDay: {
     term: 'วันสุริยคติ vs วันดาราคติ',
+    title: 'วันสุริยคติ vs วันดาราคติ',
     formulaLatex: 'T_{\\text{sol}} - T_{\\text{sid}} \\approx 3\\text{ m }56\\text{ s}',
-    definition: 'วันดาราคติคือเวลาที่โลกหมุนครบ 360° เทียบดาวฤกษ์ (23 ชม. 56 นาที 4 วินาที) ส่วนวันสุริยคติยาว 24 ชม. เพราะโลกต้องหมุนเพิ่มอีก ~0.986° เพื่อชดเชยการโคจรไปข้างหน้า'
+    definition: 'วันดาราคติคือเวลาที่โลกหมุนครบ 360° เทียบดาวฤกษ์ (23 ชม. 56 นาที 4 วินาที) ส่วนวันสุริยคติยาว 24 ชม. เพราะโลกต้องหมุนเพิ่มอีก ~0.986° เพื่อชดเชยการโคจรไปข้างหน้า',
+    body: 'วันดาราคติคือเวลาที่โลกหมุนครบ 360° เทียบดาวฤกษ์ (23 ชม. 56 นาที 4 วินาที) ส่วนวันสุริยคติยาว 24 ชม. เพราะโลกต้องหมุนเพิ่มอีก ~0.986° เพื่อชดเชยการโคจรไปข้างหน้า'
   },
   EquationOfTime: {
     term: 'สมการแห่งเวลา & อนาเลมมา',
+    title: 'สมการแห่งเวลา & อนาเลมมา',
     formulaLatex: '\\Delta t = \\text{AST} - \\text{MST}',
-    definition: 'ผลต่างระหว่างเวลาดวงอาทิตย์ปรากฏจริง (นาฬิกาแดด) กับเวลาสุริยคติปานกลาง (นาฬิกามาตรฐาน) เกิดจากวงโคจรรีของโลกและความเอียงของแกนหมุน ทำให้เกิดเส้นเลขแปดที่เรียกว่าอนาเลมมา'
+    definition: 'ผลต่างระหว่างเวลาดวงอาทิตย์ปรากฏจริง (นาฬิกาแดด) กับเวลาสุริยคติปานกลาง (นาฬิกามาตรฐาน) เกิดจากวงโคจรรีของโลกและความเอียงของแกนหมุน ทำให้เกิดเส้นเลขแปดที่เรียกว่าอนาเลมมา',
+    body: 'ผลต่างระหว่างเวลาดวงอาทิตย์ปรากฏจริง (นาฬิกาแดด) กับเวลาสุริยคติปานกลาง (นาฬิกามาตรฐาน) เกิดจากวงโคจรรีของโลกและความเอียงของแกนหมุน ทำให้เกิดเส้นเลขแปดที่เรียกว่าอนาเลมมา (Δt = AST − MST)'
   },
   AxialPrecession: {
     term: 'การส่ายของแกนโลก (Precession)',
+    title: 'การส่ายของแกนโลก (Precession)',
     formulaLatex: 'P_{\\text{prec}} \\approx 25{,}772\\text{ yr}',
-    definition: 'แรงไทดัลจากดวงอาทิตย์และดวงจันทร์ทำให้แกนหมุนโลกส่ายเป็นกรวยรอบขั้วสุริยวิถี ขั้วฟ้าเหนือจึงเคลื่อนผ่านดาวเหนือ (Polaris) ไปยัง Vega และ Thuban เป็นวัฏจักร'
+    definition: 'แรงไทดัลจากดวงอาทิตย์และดวงจันทร์ทำให้แกนหมุนโลกส่ายเป็นกรวยรอบขั้วสุริยวิถี ขั้วฟ้าเหนือจึงเคลื่อนผ่านดาวเหนือ (Polaris) ไปยัง Vega และ Thuban เป็นวัฏจักร',
+    body: 'แรงไทดัลจากดวงอาทิตย์และดวงจันทร์ทำให้แกนหมุนโลกส่ายเป็นกรวยรอบขั้วสุริยวิถี (คาบ ~25,772 ปี) ขั้วฟ้าเหนือจึงเคลื่อนผ่าน Polaris → Vega → Thuban เป็นวัฏจักร'
   },
   Elongation: {
     term: 'มุมห่าง (Elongation)',
+    title: 'มุมห่าง (Elongation)',
     formulaLatex: '\\sin\\varepsilon_{\\max} = \\frac{a_{\\text{in}}}{a_{\\oplus}}',
-    definition: 'มุมที่วัดจากโลกไปดวงอาทิตย์เทียบกับแนวไปยังดาวเคราะห์ ดาวเคราะห์วงในมีมุมห่างจำกัด (ดาวพุธ ≤ 22.8°, ดาวศุกร์ ≤ 46.3° โดยประมาณ) จึงไม่เคยเห็นตรงข้ามดวงอาทิตย์'
+    definition: 'มุมที่วัดจากโลกไปดวงอาทิตย์เทียบกับแนวไปยังดาวเคราะห์ ดาวเคราะห์วงในมีมุมห่างจำกัด (ดาวพุธ ≤ 22.8°, ดาวศุกร์ ≤ 46.3° โดยประมาณ) จึงไม่เคยเห็นตรงข้ามดวงอาทิตย์',
+    body: 'มุมที่วัดจากโลกไปดวงอาทิตย์เทียบกับแนวไปยังดาวเคราะห์ ดาวเคราะห์วงในมีมุมห่างจำกัด (ดาวพุธ ≤ 22.8°, ดาวศุกร์ ≤ 46.3° โดยประมาณ) จึงไม่เคยเห็นตรงข้ามดวงอาทิตย์'
   },
   HabitableZone: {
     term: 'เขตเอื้อชีวิตระบบสุริยะ (HZ)',
+    title: 'เขตเอื้อชีวิตระบบสุริยะ (HZ)',
     formulaLatex: '0.95\\text{ AU} \\le r \\le 1.67\\text{ AU}',
-    definition: 'ช่วงระยะห่างจากดวงอาทิตย์ที่ดาวเคราะห์หินมีโอกาสคงน้ำในสถานะของเหลวบนพื้นผิวได้ (แบบอนุรักษ์ราว 0.95–1.67 AU โดยโลกอยู่ที่ 1.00 AU)'
+    definition: 'ช่วงระยะห่างจากดวงอาทิตย์ที่ดาวเคราะห์หินมีโอกาสคงน้ำในสถานะของเหลวบนพื้นผิวได้ (แบบอนุรักษ์ราว 0.95–1.67 AU โดยโลกอยู่ที่ 1.00 AU)',
+    body: 'ช่วงระยะห่างจากดวงอาทิตย์ที่ดาวเคราะห์หินมีโอกาสคงน้ำในสถานะของเหลวบนพื้นผิวได้ (แบบอนุรักษ์ 0.95–1.67 AU โดยโลกอยู่ที่ 1.00 AU)'
   },
   SynodicPeriod: {
     term: 'คาบซินอดิก vs คาบดาราคติ',
+    title: 'คาบซินอดิก vs คาบดาราคติ',
     formulaLatex: '\\frac{1}{S} = \\left|\\frac{1}{P_{\\oplus}} - \\frac{1}{P_p}\\right|',
-    definition: 'คาบดาราคติ (P) คือเวลาโคจรรอบดวงอาทิตย์จริงเทียบดาวฤกษ์ ส่วนคาบซินอดิก (S) คือช่วงเวลาที่ดาวเคราะห์กลับมาปรากฏในตำแหน่งเดิมเทียบกับดวงอาทิตย์เมื่อมองจากโลก'
+    definition: 'คาบดาราคติ (P) คือเวลาโคจรรอบดวงอาทิตย์จริงเทียบดาวฤกษ์ ส่วนคาบซินอดิก (S) คือช่วงเวลาที่ดาวเคราะห์กลับมาปรากฏในตำแหน่งเดิมเทียบกับดวงอาทิตย์เมื่อมองจากโลก',
+    body: 'คาบดาราคติ (P) คือเวลาโคจรรอบดวงอาทิตย์จริงเทียบดาวฤกษ์ ส่วนคาบซินอดิก (S) คือช่วงเวลาที่ดาวเคราะห์กลับมาปรากฏในตำแหน่งเดิมเทียบกับดวงอาทิตย์เมื่อมองจากโลก (1/S = |1/Pโลก − 1/Pดาว|)'
   },
   RetrogradeMotion: {
     term: 'การเคลื่อนที่ถอยหลังปรากฏ',
+    title: 'การเคลื่อนที่ถอยหลังปรากฏ',
     formulaLatex: '\\frac{d\\lambda}{dt} < 0',
-    definition: 'ปรากฏการณ์ที่โลกโคจรเร็วกว่าแล้วแซงดาวเคราะห์วงนอก (หรือดาววงในแซงโลก) ทำให้ดาวเคราะห์ดูเหมือนเดินย้อนทิศตะวันออก→ตะวันตกชั่วคราวบนฉากหลังกลุ่มดาวจักรราศี'
+    definition: 'ปรากฏการณ์ที่โลกโคจรเร็วกว่าแล้วแซงดาวเคราะห์วงนอก (หรือดาววงในแซงโลก) ทำให้ดาวเคราะห์ดูเหมือนเดินย้อนทิศตะวันออก→ตะวันตกชั่วคราวบนฉากหลังกลุ่มดาวจักรราศี',
+    body: 'ปรากฏการณ์ที่โลกโคจรเร็วกว่าแล้วแซงดาวเคราะห์วงนอก (หรือดาววงในแซงโลก) ทำให้ดาวเคราะห์ดูเหมือนเดินย้อนทิศตะวันออก→ตะวันตกชั่วคราว (dλ/dt < 0)'
   },
   KeplerVisViva: {
     term: 'สมการ Vis-Viva & กฎเคปเลอร์',
+    title: 'สมการ Vis-Viva & กฎเคปเลอร์',
     formulaLatex: 'v = \\sqrt{GM_{\\odot}\\left(\\frac{2}{r} - \\frac{1}{a}\\right)}',
-    definition: 'เชื่อมโยงความเร็วโคจรเข้ากับระยะห่างปัจจุบัน (r) และกึ่งแกนเอก (a) ยิ่งดาวเข้าใกล้ดวงอาทิตย์ยิ่งเคลื่อนที่เร็ว สอดคล้องกับกฎพื้นที่กวาดเท่าและกฎ P² = a³'
+    definition: 'เชื่อมโยงความเร็วโคจรเข้ากับระยะห่างปัจจุบัน (r) และกึ่งแกนเอก (a) ยิ่งดาวเข้าใกล้ดวงอาทิตย์ยิ่งเคลื่อนที่เร็ว สอดคล้องกับกฎพื้นที่กวาดเท่าและกฎ P² = a³',
+    body: 'เชื่อมโยงความเร็วโคจรเข้ากับระยะห่างปัจจุบัน (r) และกึ่งแกนเอก (a) ยิ่งดาวเข้าใกล้ดวงอาทิตย์ยิ่งเคลื่อนที่เร็ว สอดคล้องกับกฎพื้นที่กวาดเท่าและกฎ P² = a³'
   },
   HohmannTransfer: {
     term: 'วงโคจรถ่ายโอนโฮมันน์',
+    title: 'วงโคจรถ่ายโอนโฮมันน์',
     formulaLatex: 'a_t = \\frac{r_1 + r_2}{2},\\quad t_t = \\frac{1}{2}a_t^{3/2}',
-    definition: 'วงโคจรวงรีสัมผัสวงโคจรต้นทางและปลายทางเพื่อส่งยานอวกาศระหว่างดาวเคราะห์ด้วยพลังงานเปลี่ยนความเร็ว (Δv) ต่ำที่สุดแบบสองจังหวะจุดเครื่องยนต์'
+    definition: 'วงโคจรวงรีสัมผัสวงโคจรต้นทางและปลายทางเพื่อส่งยานอวกาศระหว่างดาวเคราะห์ด้วยพลังงานเปลี่ยนความเร็ว (Δv) ต่ำที่สุดแบบสองจังหวะจุดเครื่องยนต์',
+    body: 'วงโคจรวงรีสัมผัสวงโคจรต้นทางและปลายทางเพื่อส่งยานอวกาศระหว่างดาวเคราะห์ด้วย Δv ต่ำที่สุดแบบสองจังหวะจุดเครื่องยนต์ (aₜ = (r₁ + r₂)/2)'
   }
 });
 
 export function computeDynamicMechanismSummary(state) {
   const sub = getActiveParamSubview(state);
+  const scaleNote = state.trueScale ? ' • สเกลจริง 1:1 (1 AU ≈ 107.4 D⊙ ≈ 11,741 D⊕)' : '';
+  const latStr = state.latDeg >= 0 ? `${state.latDeg}°N` : `${Math.abs(state.latDeg)}°S`;
   if (sub === '1A') {
     const s = solveAxialSeasons({ dayOfYear: state.dayOfYear, latDeg: state.latDeg, tiltDeg: state.tiltDeg });
     return {
       title: `แกนขนาน & กลางวัน–กลางคืน (${s.dateTh})`,
       formulaLatex: '\\sin\\delta = \\sin\\varepsilon \\sin\\lambda_{\\odot}',
-      body: `δ = ${s.declinationDeg >= 0 ? '+' : ''}${s.declinationDeg.toFixed(1)}° • กลางคืน ${s.nightLabelTh} | กลางวัน ${s.dayLabelTh} • แดดเที่ยงสูง ${s.noonAltDeg.toFixed(1)}°`
+      body: `δ = ${s.declinationDeg >= 0 ? '+' : ''}${s.declinationDeg.toFixed(1)}° • กลางคืน ${s.nightLabelTh} | กลางวัน ${s.dayLabelTh} • แดดเที่ยงสูง ${s.noonAltDeg.toFixed(1)}°${scaleNote}`
     };
   }
   if (sub === '1B') {
@@ -200,7 +223,7 @@ export function computeDynamicMechanismSummary(state) {
     return {
       title: `${cfg.planet.nameTh} — ${cfg.configLabelTh}`,
       formulaLatex: sub === '2A' ? '\\sin\\varepsilon_{\\max} = \\frac{a_{\\text{in}}}{a_{\\oplus}},\\; k = \\frac{1+\\cos\\beta}{2}' : 'k = \\frac{1+\\cos\\beta}{2},\\; \\text{HZ} \\approx 0.95\\text{–}1.67\\text{ AU}',
-      body: `มุมห่าง ε = ${cfg.elongDeg.toFixed(1)}° (${cfg.elongSignedDeg >= 0 ? 'E เย็น' : 'W เช้า'}) • ส่วนสว่าง ${(cfg.illuminatedFrac * 100).toFixed(0)}% • ขนาด ${cfg.angularDiamArcsec.toFixed(1)}" • ${cfg.skyRoleTh}`
+      body: `มุมห่าง ε = ${cfg.elongDeg.toFixed(1)}° (${cfg.elongSignedDeg >= 0 ? 'E เย็น' : 'W เช้า'}) • ส่วนสว่าง ${(cfg.illuminatedFrac * 100).toFixed(0)}% • ขนาด ${cfg.angularDiamArcsec.toFixed(1)}" • ${cfg.skyRoleTh}${scaleNote}`
     };
   }
   if (sub === '3A') {
@@ -208,7 +231,7 @@ export function computeDynamicMechanismSummary(state) {
     return {
       title: `คาบดาราคติ vs คาบซินอดิก (${syn.planet.nameTh})`,
       formulaLatex: '\\frac{1}{S} = \\left|\\frac{1}{P_{\\oplus}} - \\frac{1}{P_p}\\right|',
-      body: `P = ${syn.siderealDays.toFixed(1)} วัน (${syn.siderealYr.toFixed(2)} ปี) • S = ${syn.synodicDays.toFixed(1)} วัน • ระยะถอยหลัง ~${syn.retrogradeDurationDays.toFixed(0)} วัน`
+      body: `P = ${syn.siderealDays.toFixed(1)} วัน (${syn.siderealYr.toFixed(2)} ปี) • S = ${syn.synodicDays.toFixed(1)} วัน • ระยะถอยหลัง ~${syn.retrogradeDurationDays.toFixed(0)} วัน${scaleNote}`
     };
   }
   if (sub === '3B') {
@@ -216,7 +239,7 @@ export function computeDynamicMechanismSummary(state) {
     return {
       title: `บ่วงถอยหลังปรากฏบนแถบจักรราศี (${s.planet.nameTh})`,
       formulaLatex: '\\frac{d\\lambda}{dt} < 0',
-      body: `วันที่ ${s.day >= 0 ? '+' : ''}${s.day.toFixed(0)} จากตำแหน่งตรงข้าม/ร่วมทิศ • ${s.isRetrograde ? 'กำลังถอยหลัง (Retrograde)' : 'เดินหน้า (Prograde)'} • dλ/dt = ${s.dLonDtDegPerDay >= 0 ? '+' : ''}${s.dLonDtDegPerDay.toFixed(2)}°/วัน`
+      body: `วันที่ ${s.day >= 0 ? '+' : ''}${s.day.toFixed(0)} จากตำแหน่งตรงข้าม/ร่วมทิศ • ${s.isRetrograde ? 'กำลังถอยหลัง (Retrograde)' : 'เดินหน้า (Prograde)'} • dλ/dt = ${s.dLonDtDegPerDay >= 0 ? '+' : ''}${s.dLonDtDegPerDay.toFixed(2)}°/วัน${scaleNote}`
     };
   }
   if (sub === '4A') {
@@ -224,7 +247,7 @@ export function computeDynamicMechanismSummary(state) {
     return {
       title: 'กฎของเคปเลอร์ & ความเร็ว Vis-Viva',
       formulaLatex: 'v = \\sqrt{GM_{\\odot}\\left(\\frac{2}{r} - \\frac{1}{a}\\right)},\\quad P^2 = a^3',
-      body: `r = ${o.rAu.toFixed(2)} AU • v = ${o.speedKms.toFixed(2)} km/s (ใกล้สุด ${o.vPeriKms.toFixed(1)} / ไกลสุด ${o.vApKms.toFixed(1)}) • P = ${o.periodYr.toFixed(2)} ปี • HZ ${SOLAR_HZ_BOUNDS.innerAu}–${SOLAR_HZ_BOUNDS.outerAu} AU`
+      body: `r = ${o.rAu.toFixed(2)} AU • v = ${o.speedKms.toFixed(2)} km/s (ใกล้สุด ${o.vPeriKms.toFixed(1)} / ไกลสุด ${o.vApKms.toFixed(1)}) • P = ${o.periodYr.toFixed(2)} ปี • HZ ${SOLAR_HZ_BOUNDS.innerAu}–${SOLAR_HZ_BOUNDS.outerAu} AU${scaleNote}`
     };
   }
   if (sub === '4B') {
@@ -232,12 +255,12 @@ export function computeDynamicMechanismSummary(state) {
     return {
       title: `ถ่ายโอนโฮมันน์: โลก → ${h.to.nameTh}`,
       formulaLatex: 'a_t = \\frac{r_1+r_2}{2},\\quad t_t = \\frac{1}{2}a_t^{3/2}',
-      body: `เวลาเดินทาง ${h.tTransDays.toFixed(0)} วัน • Δv รวม ${h.dvTotalKms.toFixed(2)} km/s (${h.dv1Kms.toFixed(2)} + ${h.dv2Kms.toFixed(2)}) • มุมนำหน้า ${h.leadAngleDeg.toFixed(1)}°`
+      body: `เวลาเดินทาง ${h.tTransDays.toFixed(0)} วัน • Δv รวม ${h.dvTotalKms.toFixed(2)} km/s (${h.dv1Kms.toFixed(2)} + ${h.dv2Kms.toFixed(2)}) • มุมนำหน้า ${h.leadAngleDeg.toFixed(1)}°${scaleNote}`
     };
   }
   return {
-    title: 'กราฟวิเคราะห์กลศาสตร์วงโคจรสด',
+    title: 'กราฟวิเคราะห์กลศาสตร์วงโคจร',
     formulaLatex: 'P^2 = a^3,\\quad \\frac{1}{S} = \\left|\\frac{1}{P_{\\oplus}} - \\frac{1}{P_p}\\right|',
-    body: `กลางวัน 15°N: ${formatHoursMinutesTh(solveAxialSeasons({ dayOfYear: state.dayOfYear, latDeg: state.latDeg, tiltDeg: state.tiltDeg }).dayHours)}`
+    body: `กลางวัน ${latStr}: ${formatHoursMinutesTh(solveAxialSeasons({ dayOfYear: state.dayOfYear, latDeg: state.latDeg, tiltDeg: state.tiltDeg }).dayHours)}`
   };
 }

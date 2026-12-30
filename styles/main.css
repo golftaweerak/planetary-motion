@@ -8,10 +8,43 @@
   --accent-hover: #0c4a6e;
   --accent-soft: rgba(7, 89, 133, 0.11);
   --accent-border: rgba(7, 89, 133, 0.44);
+  --aurora-accent-text: #0c4a6e;
   --panel-bg: rgba(248, 250, 252, 0.94);
   --panel-border: rgba(15, 23, 42, 0.12);
   --text-main: #0f172a;
   --text-muted: #475569;
+}
+
+/* Override Physics Indigo leaks in shared physics-lab-shell.css with Astronomy Ocean tokens */
+html:not(.dark) a.gg-tree-item.gg-nav-active {
+  color: #0c4a6e !important;
+  background: rgba(14, 165, 233, 0.16) !important;
+  border-color: rgba(7, 89, 133, 0.36) !important;
+}
+
+html.dark .pl-sb-tab.is-active,
+html[data-color-mode="dark"] .pl-sb-tab.is-active {
+  background: rgba(56, 189, 248, 0.22) !important;
+  color: #e0f2fe !important;
+  border-color: rgba(125, 211, 252, 0.45) !important;
+}
+
+/* Prevent accidental UI text selection when dragging near HUD overlays */
+.pm-daynight-hud,
+.pl-mech-bar,
+.pl-mission-hud,
+.pl-mini-chart,
+.pl-dock,
+.pl-stage-top {
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+/* Ensure open mobile sidebar clears fixed bottom tab bar */
+@media (max-width: 1099px) {
+  .gg-aurora-sidebar .gg-sidebar-body {
+    padding-bottom: calc(84px + env(safe-area-inset-bottom, 0px)) !important;
+  }
 }
 
 html.dark,
@@ -50,7 +83,7 @@ body.is-charts-mode #pmControlDock {
 
 .pm-jump-btn {
   appearance: none;
-  padding: 5px 8px;
+  padding: 5px 9px;
   border-radius: 8px;
   font-family: var(--gg-font-body);
   font-size: 0.76rem;
@@ -60,7 +93,7 @@ body.is-charts-mode #pmControlDock {
   border: 1px solid rgba(15, 23, 42, 0.14);
   cursor: pointer;
   white-space: nowrap;
-  min-height: 30px;
+  min-height: 34px;
 }
 
 html.dark .pm-jump-btn,
@@ -163,10 +196,10 @@ html.dark .pm-split-bar-track {
   height: 100%;
 }
 
-/* Dedicated top-stage Day/Night Split Bar (Mode 1A, clear of bottom quick dock across all viewports) */
+/* Dedicated top-stage Day/Night Split Bar (dynamically positioned below .pl-stage-top via --pm-stage-top-h) */
 .pm-daynight-hud {
   position: absolute;
-  top: 62px;
+  top: calc(var(--pm-stage-top-h, 54px) + 8px);
   left: 50%;
   transform: translateX(-50%);
   width: min(440px, calc(100% - 28px));
@@ -178,6 +211,12 @@ html.dark .pm-split-bar-track {
   border: 1px solid rgba(15, 23, 42, 0.14);
   box-shadow: 0 4px 14px rgba(15, 23, 42, 0.10);
   backdrop-filter: blur(8px);
+}
+
+.pm-dn-meta span {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 html.dark .pm-daynight-hud,
@@ -253,12 +292,12 @@ html[data-color-mode="dark"] .pm-dn-track {
 /* Keep tip clear of top-stage Day/Night bar on compact screens */
 @media (max-width: 1023px) {
   #pmFirstTimeTip {
-    top: 122px !important;
+    top: calc(var(--pm-stage-top-h, 54px) + 60px) !important;
     left: 12px !important;
     max-width: min(300px, calc(100vw - 24px));
   }
   .pm-daynight-hud {
-    top: 62px;
+    top: calc(var(--pm-stage-top-h, 54px) + 8px);
     width: min(410px, calc(100% - 20px));
     padding: 5px 10px 6px;
   }
@@ -268,10 +307,10 @@ html[data-color-mode="dark"] .pm-dn-track {
   }
 }
 
-/* On narrow phones (<= 640px), .pl-stage-top wraps to 2 rows (~104px tall) */
+/* On narrow phones (<= 640px), .pl-stage-top wraps to 2 rows; --pm-stage-top-h handles exact clearance */
 @media (max-width: 640px) {
   .pm-daynight-hud {
-    top: 108px;
+    top: calc(var(--pm-stage-top-h, 98px) + 8px);
     width: calc(100% - 20px);
     padding: 4px 8px 5px;
   }
@@ -280,7 +319,7 @@ html[data-color-mode="dark"] .pm-dn-track {
     gap: 4px;
   }
   #pmFirstTimeTip {
-    top: 162px !important;
+    top: calc(var(--pm-stage-top-h, 98px) + 56px) !important;
     left: 10px !important;
     max-width: calc(100vw - 20px);
   }
@@ -288,9 +327,14 @@ html[data-color-mode="dark"] .pm-dn-track {
 
 @media (max-height: 440px) {
   .pm-daynight-hud {
-    top: 46px;
+    top: calc(var(--pm-stage-top-h, 46px) + 6px);
     width: min(360px, calc(100% - 24px));
     padding: 3px 9px 4px;
+  }
+  .pl-stage-panel.pl-quick-open .pm-daynight-hud {
+    left: 14px;
+    transform: none;
+    width: min(320px, calc(100% - 260px));
   }
   .pm-dn-meta {
     font-size: 0.64rem;

@@ -12,7 +12,7 @@
   <link rel="icon" type="image/svg+xml" href="./assets/icon.svg">
   <link rel="stylesheet" href="./share/aurora-shell.css?v=10">
   <link rel="stylesheet" href="./share/physics-lab-shell.css?v=10">
-  <link rel="stylesheet" href="./styles/main.css?v=2">
+  <link rel="stylesheet" href="./styles/main.css?v=3">
 </head>
 
 <body class="pl-stage-view">
@@ -79,7 +79,7 @@
           <path d="M3 3v18h18"></path>
           <path d="m7 15 4-4 4 3 5-7"></path>
         </svg>
-        <span class="gg-tab-label-desktop">กราฟวิเคราะห์สด</span>
+        <span class="gg-tab-label-desktop">กราฟวิเคราะห์</span>
         <span class="gg-tab-label-mobile">กราฟ</span>
       </button>
     </nav>
@@ -319,7 +319,7 @@
               <button type="button" class="pl-seg-btn" data-syn-planet="saturn">เสาร์</button>
             </div>
             <div class="pl-field">
-              <div class="pl-field-head"><label for="slSynDay3B">วันเทียบ Opposition</label><span class="pl-val" id="slSynDay3BVal">+110 วัน</span></div>
+              <div class="pl-field-head"><label for="slSynDay3B" id="lblSynDay3B">วันเทียบ Opposition</label><span class="pl-val" id="slSynDay3BVal">+110 วัน</span></div>
               <input type="range" id="slSynDay3B" min="-180" max="180" step="1" value="110">
             </div>
             <div class="pm-readout-pill" id="pm3BReadout">สถานะ: เดินหน้า (Prograde)</div>
@@ -381,7 +381,11 @@
 
         <div class="pl-sb-pane" data-sb-pane="layers" hidden>
           <div class="gg-rpg-card pl-card">
-            <h3 class="pl-card-title">เลเยอร์ภาพและป้ายกำกับ</h3>
+            <h3 class="pl-card-title">องค์ประกอบและป้ายกำกับบนภาพ</h3>
+            <label class="pl-switch-row" for="chkTrueScale">
+              <span>สเกลจริง 1:1 (ขนาดเทียบระยะวงโคจร)</span>
+              <input type="checkbox" id="chkTrueScale">
+            </label>
             <label class="pl-switch-row" for="chkShowHz">
               <span>เขตเอื้อชีวิตระบบสุริยะ (0.95–1.67 AU)</span>
               <input type="checkbox" id="chkShowHz" checked>
@@ -397,6 +401,10 @@
             <label class="pl-switch-row" for="chkShowMechBar">
               <span>กล่องสรุปกลไก</span>
               <input type="checkbox" id="chkShowMechBar" checked>
+            </label>
+            <label class="pl-switch-row" for="chkMobileInset">
+              <span>มุมมองเสริมบนมือถือ (ขอบฟ้า/ดิถี/จักรราศี)</span>
+              <input type="checkbox" id="chkMobileInset">
             </label>
           </div>
         </div>
@@ -469,10 +477,10 @@
         <div class="pl-quick-bar" id="pmQuickBar" role="region" aria-label="ปรับตัวแปรด่วน"></div>
       </div>
 
-      <aside class="pl-mini-chart" id="pmMiniChartCard" aria-label="กราฟสดคู่ภาพจำลอง">
+      <aside class="pl-mini-chart" id="pmMiniChartCard" aria-label="กราฟคู่ภาพจำลอง">
         <div class="pl-mini-chart-head">
           <div class="pl-mini-tabs" role="tablist" aria-label="มุมมองกราฟจิ๋ว">
-            <button type="button" class="pl-mini-tab is-active" role="tab" aria-selected="true">กราฟสด</button>
+            <button type="button" class="pl-mini-tab is-active" role="tab" aria-selected="true">กราฟ</button>
           </div>
           <div class="pl-mini-actions">
             <button type="button" class="pl-mini-icon-btn pl-split-btn" id="pmSplitBtn" aria-pressed="false" title="ขยายดูกราฟแบบจอคู่ 50:50" aria-label="ขยายกราฟ">ขยาย</button>
@@ -500,7 +508,7 @@
       </div>
     </div>
 
-    <section id="panelCharts" class="pl-charts-panel" hidden aria-label="กราฟวิเคราะห์ข้อมูลสด">
+    <section id="panelCharts" class="pl-charts-panel" hidden aria-label="กราฟวิเคราะห์ข้อมูล">
       <div class="pl-charts-header">
         <div class="pl-charts-header-row">
           <h2>กราฟวิเคราะห์กลศาสตร์วงโคจร</h2>
@@ -511,26 +519,26 @@
       <div class="pl-chart-grid">
         <article class="pl-chart-card">
           <h2>ความยาวกลางวัน &amp; เดคลิเนชันดวงอาทิตย์</h2>
-          <div class="chart-formula" data-latex="\sin\delta = \sin\varepsilon\sin\lambda_{\odot},\;\cos H_0 = -\tan\phi\tan\delta">sinδ = sinε sinλ , cosH0 = −tanφ tanδ</div>
-          <p>เส้นทึบ = ชั่วโมงกลางวัน • เส้นประ = เดคลิเนชันดวงอาทิตย์</p>
+          <div class="chart-formula" data-latex="\sin\delta = \sin\varepsilon\sin\lambda_{\odot},\;\cos H_0 = -\tan\phi\tan\delta">sinδ = sinε sinλ , cos H<sub>0</sub> = −tanφ tanδ</div>
+          <p>เส้นทึบ = กลางวัน (แกนซ้าย ชม.) • เส้นประ = เดคลิเนชัน δ (แกนขวา °) • |tan φ tan δ| ≥ 1 ⇒ 24/0 ชม. ไม่รวมการหักเหบรรยากาศ</p>
           <canvas id="pmChartDaylight" class="pl-chart-canvas"></canvas>
         </article>
         <article class="pl-chart-card">
           <h2>มุมห่าง <span data-latex="\varepsilon">ε</span> และส่วนสว่าง <span data-latex="k">k</span></h2>
           <div class="chart-formula" data-latex="k = \frac{1+\cos\beta}{2}">k = (1 + cosβ) / 2</div>
-          <p>เส้นทึบ = มุมห่างจากดวงอาทิตย์ • เส้นประ = สัดส่วนด้านสว่าง</p>
+          <p>เส้นทึบ = มุมห่าง (แกนซ้าย °) • เส้นประ = ส่วนสว่าง k (แกนขวา %) • วงโคจรวงกลมร่วมระนาบ; β = มุมเฟส ดวงอาทิตย์–ดาว–โลก</p>
           <canvas id="pmChartElongPhase" class="pl-chart-canvas"></canvas>
         </article>
         <article class="pl-chart-card">
           <h2>ลองจิจูดสุริยวิถีปรากฏ <span data-latex="\lambda(t)">λ(t)</span></h2>
           <div class="chart-formula" data-latex="\frac{1}{S} = \left|\frac{1}{P_{\oplus}} - \frac{1}{P_p}\right|">1/S = |1/P<sub>E</sub> − 1/P<sub>p</sub>|</div>
-          <p>ช่วงสีแดงคือจังหวะการเคลื่อนที่ถอยหลังปรากฏ (<span data-latex="d\lambda/dt < 0">dλ/dt &lt; 0</span>)</p>
+          <p>ช่วงสีแดงคือจังหวะการเคลื่อนที่ถอยหลังปรากฏ (<span data-latex="d\lambda/dt < 0">dλ/dt &lt; 0</span>) • วงโคจรวงกลมร่วมระนาบ</p>
           <canvas id="pmChartRetrograde" class="pl-chart-canvas"></canvas>
         </article>
         <article class="pl-chart-card">
           <h2>กฎข้อที่ 3 ของเคปเลอร์ (Log–Log)</h2>
           <div class="chart-formula" data-latex="P^2 = a^3 \quad \log_{10} P = \frac{3}{2}\log_{10} a">P² = a³</div>
-          <p>ความชัน 3/2 เทียบดาวเคราะห์ทั้ง 8 ดวงกับวงโคจรปัจจุบัน</p>
+          <p>ความชัน 3/2 เทียบดาวเคราะห์ทั้ง 8 ดวง (P หน่วยปี, a หน่วย AU, รอบดวงอาทิตย์ M ≈ 1 M⊙)</p>
           <canvas id="pmChartKepler" class="pl-chart-canvas"></canvas>
         </article>
       </div>
@@ -542,6 +550,10 @@
       <h3>ตั้งค่าการแสดงผล</h3>
       <button type="button" class="pl-icon-close" id="pmDisplayCloseBtn" aria-label="ปิดหน้าต่างแสดงผล">&times;</button>
     </div>
+    <label class="pl-switch-row" for="popTrueScale">
+      <span>สเกลจริง 1:1 (ขนาดเทียบระยะวงโคจร)</span>
+      <input type="checkbox" id="popTrueScale">
+    </label>
     <label class="pl-switch-row" for="popShowHz">
       <span>เขตเอื้อชีวิตระบบสุริยะ (0.95–1.67 AU)</span>
       <input type="checkbox" id="popShowHz" checked>
@@ -557,6 +569,10 @@
     <label class="pl-switch-row" for="popShowMechBar">
       <span>กล่องสรุปกลไก</span>
       <input type="checkbox" id="popShowMechBar" checked>
+    </label>
+    <label class="pl-switch-row" for="popMobileInset">
+      <span>มุมมองเสริมบนมือถือ (ขอบฟ้า/ดิถี/จักรราศี)</span>
+      <input type="checkbox" id="popMobileInset">
     </label>
     <div class="pl-pop-actions">
       <button type="button" class="pl-mini-btn" id="pmMechToggleBtn" aria-pressed="true">ซ่อน/แสดงสรุปกลไก</button>
@@ -587,7 +603,7 @@
 
   <script type="module">
     import { initAuroraSidebar, toggleColorMode } from './share/aurora-sidebar.js?v=10';
-    import { initPlanetaryMotionApp } from './js/app.js?v=2';
+    import { initPlanetaryMotionApp } from './js/app.js?v=3';
     initPlanetaryMotionApp({ initAuroraSidebar, toggleColorMode });
   </script>
 </body>

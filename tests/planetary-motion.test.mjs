@@ -26,7 +26,8 @@ import {
   solvePlanetaryConfiguration,
   getConfigSnapOffsetDeg,
   getSunlitLimbSide,
-  advancePlanetaryConfigContinuous
+  advancePlanetaryConfigContinuous,
+  computeSolarTrueScaleGeometry
 } from '../js/core/physics-configurations.js';
 import { computeMiniChartSeries } from '../js/render/mini-chart.js';
 import {
@@ -367,14 +368,14 @@ test('Engine v3.6 & SW Gate 19 invariants', () => {
   assert.ok(d3.includes('shaftRadius: 0.016'));
 
   const sw = fs.readFileSync(path.join(LAB_ROOT, 'sw.js'), 'utf8');
-  assert.ok(sw.includes("CACHE_NAME = 'planetary-motion-v2'"));
+  assert.ok(sw.includes("CACHE_NAME = 'planetary-motion-v3'"));
   assert.ok(sw.includes('skipWaiting()') && sw.includes('clients.claim()'));
   assert.ok(sw.includes("mode === 'navigate'") && sw.includes("cache: 'no-cache'"));
   assert.ok(sw.includes('ecliptic-sky-mini.js'));
 
   const html = fs.readFileSync(path.join(LAB_ROOT, 'index.html'), 'utf8');
-  assert.ok(html.includes('./styles/main.css?v=2'));
-  assert.ok(html.includes('./js/app.js?v=2'));
+  assert.ok(html.includes('./styles/main.css?v=3'));
+  assert.ok(html.includes('./js/app.js?v=3'));
   assert.ok(html.includes('data-webgl-only'));
   assert.ok(html.includes('id="pmDayNightBar"'));
 });
@@ -480,4 +481,40 @@ test('v2: Venus/Earth true ratio is 0.723332 and sunlit limb orientation matches
   assert.ok(Math.abs(venus.aAu / earth.aAu - 0.723332) < 0.0005);
   assert.equal(getSunlitLimbSide(35), 'west-sunset');
   assert.equal(getSunlitLimbSide(-35), 'east-sunrise');
+});
+
+// --- v3 Regression & Expert Audit Tests ---
+test('v3: computeSolarTrueScaleGeometry yields exact astronomical ratios', () => {
+  const ts = computeSolarTrueScaleGeometry(2.45, 'earth');
+  assert.ok(Math.abs(ts.sunDiametersPerAu - 107.42) < 0.2);
+  assert.ok(Math.abs(ts.earthDiametersPerAu - 11740.5) < 5);
+  assert.ok(Math.abs(ts.sunToEarthRatio - 109.3) < 0.2);
+  assert.ok(ts.sunR > ts.earthR * 100);
+});
+
+test('v3: Every GLOSSARY_TERMS entry exposes non-empty title and body for popover', () => {
+  for (const [k, entry] of Object.entries(GLOSSARY_TERMS)) {
+    assert.ok(entry.title && entry.title.length > 2, `Missing title on ${k}`);
+    assert.ok(entry.body && entry.body.length > 10, `Missing body on ${k}`);
+  }
+});
+
+test('v3: Hohmann returns effectiveProgress, 3D locks ZYX Euler, and zero กราฟสด wording', () => {
+  const h = solveHohmannTransfer({ fromPlanetId: 'earth', toPlanetId: 'mars', progress: 0.4 });
+  assert.ok(Number.isFinite(h.effectiveProgress));
+  const d3 = fs.readFileSync(path.join(LAB_ROOT, 'js', 'render', 'diorama-orbit-3d.js'), 'utf8');
+  assert.ok(d3.includes("earthMesh.rotation.order = 'ZYX'"));
+  const html = fs.readFileSync(path.join(LAB_ROOT, 'index.html'), 'utf8');
+  assert.equal(html.includes('กราฟสด'), false);
+  assert.equal(html.includes('กราฟวิเคราะห์สด'), false);
+  assert.equal(html.includes('ข้อมูลสด'), false);
+});
+
+test('v3: Inclined retrograde track preserves exact orbital radius r² = x² + y² + z²', () => {
+  const tr = computeRetrogradeTrack({ planetId: 'mars', currentDay: 0, steps: 24, incScale: 2.2 });
+  const r2 = tr.planet.aAu * tr.planet.aAu;
+  for (const pt of tr.points) {
+    const d2 = pt.planetX * pt.planetX + pt.planetY * pt.planetY + pt.planetZ * pt.planetZ;
+    assert.ok(Math.abs(d2 - r2) < 1e-6, `Expected r²=${r2}, got ${d2}`);
+  }
 });

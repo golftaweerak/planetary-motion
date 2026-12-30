@@ -3,7 +3,7 @@
  * Pure DOM-free ES Module (zero external dependencies).
  */
 
-import { getPlanetById, SOLAR_HZ_BOUNDS, RAD2DEG, DEG2RAD, wrapDeg180 } from './physics-configurations.js?v=2';
+import { getPlanetById, SOLAR_HZ_BOUNDS, RAD2DEG, DEG2RAD, wrapDeg180 } from './physics-configurations.js?v=3';
 
 export const V_EARTH_KMS = 29.7847;
 export const EARTH_YEAR_DAYS = 365.25636;
@@ -249,6 +249,7 @@ export function solveHohmannTransfer({
     dvTotalKms: dvTotal,
     leadAngleDeg,
     progress: clamp(effectiveProgress, 0, 1),
+    effectiveProgress,
     elapsedDays: tDays,
     transferOrbits,
     phaseLabel,

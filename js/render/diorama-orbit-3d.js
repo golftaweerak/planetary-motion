@@ -30,23 +30,25 @@ import { setAstroHiResCallback } from '../../share/realworld/astro-bodies-3d.js?
 import {
   solveAxialSeasons,
   solveAxialPrecession,
+  solveSolarVsSidereal,
   POLE_STARS,
   SEASON_MARKS,
   DEG2RAD
-} from '../core/physics-axial-time.js?v=2';
+} from '../core/physics-axial-time.js?v=3';
 import {
   SOLAR_HZ_BOUNDS,
-  solvePlanetaryConfiguration
-} from '../core/physics-configurations.js?v=2';
+  solvePlanetaryConfiguration,
+  computeSolarTrueScaleGeometry
+} from '../core/physics-configurations.js?v=3';
 import {
   computeRetrogradeTrack,
   solveSynodicAtDay
-} from '../core/physics-synodic-retrograde.js?v=2';
+} from '../core/physics-synodic-retrograde.js?v=3';
 import {
   solveOrbitState,
   computeEqualAreaSectors,
   solveHohmannTransfer
-} from '../core/physics-kepler.js?v=2';
+} from '../core/physics-kepler.js?v=3';
 import {
   drawCleanLabel,
   getCleanLabelColors,
@@ -59,7 +61,7 @@ import {
   drawTelescopicPhaseInset,
   resetPmOverlayRects,
   recordPmOverlayRect
-} from './diagram-2d.js?v=2';
+} from './diagram-2d.js?v=3';
 
 export const SLIM_VECTOR_SPEC = Object.freeze({
   shaftRadius: 0.016,
@@ -376,6 +378,8 @@ function buildScene() {
     }
   });
   const earthMesh = new THREE.Mesh(earthGeo, earthMat);
+  // C1 fix: ZYX Euler order locks tilted spin axis strictly to (+sin ε, +cos ε, 0) during spin
+  earthMesh.rotation.order = 'ZYX';
   scene.add(earthMesh);
 
   const atmoGeo = new THREE.SphereGeometry(0.355, 32, 20);
@@ -390,10 +394,53 @@ function buildScene() {
   const atmoMesh = new THREE.Mesh(atmoGeo, atmoMat);
   scene.add(atmoMesh);
 
+  // C3 fix: True solar-terminator ShaderMaterial for Venus/Mars/outer planets (never studio-lit!)
   const planetGeo = new THREE.SphereGeometry(0.22, 28, 20);
-  const planetMat = new THREE.MeshStandardMaterial({ color: 0xfde68a, roughness: 0.62, metalness: 0.08 });
+  const planetMat = new THREE.ShaderMaterial({
+    uniforms: {
+      uBaseColor: { value: new THREE.Color(0xfde68a) },
+      uSunDir: { value: new THREE.Vector3(-1, 0, 0) },
+      uIsDark: { value: 1.0 }
+    },
+    vertexShader: /* glsl */ `
+      varying vec3 vNormalW;
+      void main() {
+        vNormalW = normalize(mat3(modelMatrix) * normal);
+        gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+      }
+    `,
+    fragmentShader: /* glsl */ `
+      uniform vec3 uBaseColor;
+      uniform vec3 uSunDir;
+      uniform float uIsDark;
+      varying vec3 vNormalW;
+      void main() {
+        float ndl = dot(normalize(vNormalW), normalize(uSunDir));
+        float day = smoothstep(-0.08, 0.20, ndl);
+        float lambert = max(ndl, 0.0) * 0.85 + 0.15;
+        vec3 lit = uBaseColor * lambert * 1.08;
+        vec3 night = uBaseColor * mix(0.26, 0.10, uIsDark);
+        vec3 col = mix(night, lit, day);
+        gl_FragColor = vec4(clamp(col, 0.0, 1.0), 1.0);
+      }
+    `
+  });
   const planetMesh = new THREE.Mesh(planetGeo, planetMat);
   scene.add(planetMesh);
+
+  // Translucent planetary ring (Saturn / Uranus)
+  const pRingGeo = new THREE.RingGeometry(0.30, 0.50, 48);
+  pRingGeo.rotateX(-Math.PI * 0.5 + 0.42);
+  const pRingMat = new THREE.MeshBasicMaterial({
+    color: 0xfde68a,
+    transparent: true,
+    opacity: 0.45,
+    depthWrite: false,
+    side: THREE.DoubleSide
+  });
+  const planetRingMesh = new THREE.Mesh(pRingGeo, pRingMat);
+  planetRingMesh.visible = false;
+  scene.add(planetRingMesh);
 
   const makeRingLine = (colorHex, opacity = 0.45) => {
     const g = new THREE.BufferGeometry();
@@ -471,12 +518,15 @@ function buildScene() {
     scene, camera, keyLight, ambLight,
     sunMesh, sunMat, coronaMesh, coronaMat,
     earthMesh, earthMat, atmoMesh, atmoMat,
-    planetMesh, planetMat, scMesh, depBurnRing, arrBurnRing,
+    planetMesh, planetMat, planetRingMesh, scMesh, depBurnRing, arrBurnRing,
     orbitLineA, orbitLineB, transferLine, sightLine,
     hzMesh, hzMat, coneMesh, coneMat,
     seasonTickGroup, latRingGroup, latDayLine, latNightLine,
     sectorGroup, axisArrow, velArrow, gravArrow,
-    earthTextures: null
+    earthTextures: null,
+    cacheSeasonKey: '',
+    cacheSectorKey: '',
+    cacheHohmannKey: ''
   };
 }
 
@@ -527,14 +577,20 @@ function rebuildSeasonTicks(group, orbitR, tiltDeg, isDark) {
   }
 }
 
-function updateLatRing(s, latDeg, dayHours, sunOnRight) {
+function updateLatRing(s, latDeg, dayHours, sunDirWorld, tiltRad) {
   const latR = latDeg * DEG2RAD;
   const y = Math.sin(latR) * 0.332;
   const rad = Math.cos(latR) * 0.332;
   const dayPos = s.latDayLine.geometry.attributes.position;
   const nightPos = s.latNightLine.geometry.attributes.position;
+  // C2 fix: Transform world Sun unit vector into tilted local frame via R_z(+tiltRad)
+  const cosT = Math.cos(tiltRad);
+  const sinT = Math.sin(tiltRad);
+  const lx = sunDirWorld.x * cosT - sunDirWorld.y * sinT;
+  const lz = sunDirWorld.z;
+  const sunAz = Math.atan2(lz, lx);
   const dayAng = (dayHours / 24) * Math.PI * 2;
-  const startDay = sunOnRight ? -dayAng * 0.5 : Math.PI - dayAng * 0.5;
+  const startDay = sunAz - dayAng * 0.5;
   for (let i = 0; i <= 32; i += 1) {
     const aD = startDay + (i / 32) * dayAng;
     dayPos.setXYZ(i, rad * Math.cos(aD), y, rad * Math.sin(aD));
@@ -592,15 +648,18 @@ export function renderOrbit3D(ctx, w, h, state, camCtrl, isDark = true) {
     : activeMode === 'mode2' ? state.mode2SubView
     : activeMode === 'mode3' ? state.mode3SubView
     : state.mode4SubView;
-  const isCompact = w < 760;
+  const isCompact = w < 760 || h < 540;
   const hasRightHud = !isCompact && (sub === '2A' || sub === '2B' || sub === '3B');
+  const isTrueScale = Boolean(state.trueScale) && sub !== '1B';
 
   const yaw = (camCtrl?.yawDeg ?? 28) * DEG2RAD;
   const rawPitch = camCtrl?.pitchDeg ?? 32;
   const minModePitch = sub === '4B' ? 34 : 8;
   const pitch = Math.max(minModePitch, Math.min(82, rawPitch)) * DEG2RAD;
+  const baseDist = (sub === '1A' || sub === '2A' || sub === '2B' || sub === '3B') ? 7.9 : 6.9;
   const aspectFactor = (w / h) < 0.85 ? 1.55 : (state.viewMode === 'compare' ? 1.48 : (sub === '1A' && w < 860 ? 1.32 : 1.0));
-  const dist = ((camCtrl?.zoom ? 6.8 / Math.max(0.5, Math.min(2.2, camCtrl.zoom)) : 6.8) * aspectFactor);
+  const maxZoomCap = isTrueScale ? 8.0 : 2.1;
+  const dist = ((camCtrl?.zoom ? baseDist / Math.max(0.5, Math.min(maxZoomCap, camCtrl.zoom)) : baseDist) * aspectFactor);
 
   // Subtle camera shift so right-side HUD insets never occlude the orbital center on desktop
   const lookShiftX = hasRightHud ? Math.cos(yaw) * 0.95 : 0;
@@ -621,17 +680,23 @@ export function renderOrbit3D(ctx, w, h, state, camCtrl, isDark = true) {
   s.coronaMat.needsUpdate = true;
 
   s.earthMat.uniforms.uIsDark.value = isDark ? 1.0 : 0.0;
+  s.planetMat.uniforms.uIsDark.value = isDark ? 1.0 : 0.0;
   s.atmoMat.blending = isDark ? THREE.AdditiveBlending : THREE.NormalBlending;
   s.atmoMat.color.setHex(isDark ? 0x38bdf8 : 0x0284c7);
   s.atmoMat.opacity = isDark ? 0.22 : 0.14;
   s.atmoMat.needsUpdate = true;
 
-  // Reset visibility
+  // Reset visibility & default scales
   s.sunMesh.visible = true;
+  s.sunMesh.scale.setScalar(1.0);
   s.coronaMesh.visible = true;
+  s.coronaMesh.scale.setScalar(1.0);
   s.earthMesh.visible = true;
+  s.earthMesh.quaternion.identity();
   s.atmoMesh.visible = true;
   s.planetMesh.visible = false;
+  s.planetMesh.scale.setScalar(1.0);
+  s.planetRingMesh.visible = false;
   s.scMesh.visible = false;
   s.depBurnRing.visible = false;
   s.arrBurnRing.visible = false;
@@ -653,7 +718,20 @@ export function renderOrbit3D(ctx, w, h, state, camCtrl, isDark = true) {
   const showHz = state.showHzBand !== false && state.layers?.showHzBand !== false;
   const labels3D = [];
   const avoid3D = [];
+  const radar3D = [];
   const earthSpinAngle = (Number(state.elapsedDays) || 0) * 1.4;
+
+  const applyBodyScale = (orbitR1Au, planetId = 'earth') => {
+    if (!isTrueScale) return null;
+    const ts = computeSolarTrueScaleGeometry(orbitR1Au, planetId);
+    const sScale = Math.max(0.085, ts.sunR / 0.42);
+    s.sunMesh.scale.setScalar(sScale);
+    s.coronaMesh.scale.setScalar(sScale * 0.9);
+    s.earthMesh.scale.setScalar(Math.max(0.09, ts.earthR / 0.32));
+    s.atmoMesh.visible = false;
+    s.planetMesh.scale.setScalar(Math.max(0.09, ts.planetR / 0.22));
+    return ts;
+  };
 
   if (sub === '1A') {
     const axial = solveAxialSeasons({ dayOfYear: state.dayOfYear, latDeg: state.latDeg, tiltDeg: state.tiltDeg });
@@ -664,36 +742,45 @@ export function renderOrbit3D(ctx, w, h, state, camCtrl, isDark = true) {
     const ez = -orbitR * Math.sin(ang);
 
     setCircleRing(s.orbitLineA, orbitR);
-    rebuildSeasonTicks(s.seasonTickGroup, orbitR, axial.tiltDeg, isDark);
+    const sKey = `${axial.tiltDeg.toFixed(2)}_${isDark ? 1 : 0}`;
+    if (s.cacheSeasonKey !== sKey) {
+      rebuildSeasonTicks(s.seasonTickGroup, orbitR, axial.tiltDeg, isDark);
+      s.cacheSeasonKey = sKey;
+    }
     s.seasonTickGroup.visible = true;
 
     s.sunMesh.position.set(0, 0, 0);
     s.coronaMesh.position.set(0, 0, 0);
     s.earthMesh.scale.setScalar(1.0);
     s.atmoMesh.scale.setScalar(1.0);
+    const ts = applyBodyScale(orbitR, 'earth');
     s.earthMesh.position.set(ex, 0, ez);
     s.atmoMesh.position.set(ex, 0, ez);
     const tiltRad = axial.tiltDeg * DEG2RAD;
     s.earthMesh.rotation.set(0, earthSpinAngle, -tiltRad);
-    s.earthMat.uniforms.uSunDir.value.set(-ex, 0, -ez).normalize();
+    const sunDirW = new THREE.Vector3(-ex, 0, -ez).normalize();
+    s.earthMat.uniforms.uSunDir.value.copy(sunDirW);
 
-    s.latRingGroup.position.set(ex, 0, ez);
-    s.latRingGroup.rotation.set(0, 0, -tiltRad);
-    s.latRingGroup.visible = true;
-    updateLatRing(s, axial.latDeg, axial.dayHours, ex < 0);
+    if (!ts) {
+      s.latRingGroup.position.set(ex, 0, ez);
+      s.latRingGroup.rotation.set(0, 0, -tiltRad);
+      s.latRingGroup.visible = true;
+      updateLatRing(s, axial.latDeg, axial.dayHours, sunDirW, tiltRad);
+    }
 
     const nx = Math.sin(tiltRad);
     const ny = Math.cos(tiltRad);
     setSlimArrow(s.axisArrow, [ex - nx * 0.45, -ny * 0.45, ez], [nx, ny, 0], 1.15, isDark ? 0xf8fafc : 0x0f172a);
     for (const sm of SEASON_MARKS) {
       const th = (sm.lambdaDeg + 90) * DEG2RAD;
-      labels3D.push({ text: sm.dateTh, pt3: [(orbitR + 0.38) * Math.cos(th), 0.1, -(orbitR + 0.38) * Math.sin(th)], color: isDark ? '#94a3b8' : '#475569', tier: 'secondary', priority: 2 });
+      labels3D.push({ text: sm.dateTh, pt3: [(orbitR + 0.48) * Math.cos(th), 0.14, -(orbitR + 0.48) * Math.sin(th)], color: isDark ? '#94a3b8' : '#475569', tier: 'secondary', priority: 2 });
     }
-    labels3D.push({ text: 'ดวงอาทิตย์', pt3: [0, 0.72, 0], color: isDark ? '#fde047' : '#92400e', tier: 'secondary', priority: 2 });
-    labels3D.push({ text: `โลก (${axial.dateTh})`, pt3: [ex, -0.58, ez], color: isDark ? '#7dd3fc' : '#075985', tier: 'primary', priority: 1 });
-    avoid3D.push({ pt3: [0, 0, 0], r: 28 }, { pt3: [ex, 0, ez], r: 22 });
+    labels3D.push({ text: 'ดวงอาทิตย์', pt3: [0, ts ? 0.34 : 0.76, 0], color: isDark ? '#fde047' : '#92400e', tier: 'secondary', priority: 2 });
+    labels3D.push({ text: `โลก (${axial.dateTh})`, pt3: [ex, ts ? -0.34 : -0.58, ez], color: isDark ? '#7dd3fc' : '#075985', tier: 'primary', priority: 1 });
+    avoid3D.push({ pt3: [0, 0, 0], r: ts ? 14 : 28 }, { pt3: [ex, 0, ez], r: ts ? 12 : 22 });
+    if (ts) radar3D.push({ pt3: [0, 0, 0], color: '#f59e0b', r: 16 }, { pt3: [ex, 0, ez], color: '#38bdf8', r: 14 });
     const pe = projectWorldPt(ex, 0, ez, s.camera, { x: 0, y: 0, w, h });
-    if (pe.visible) lastHitTargets.push({ kind: 'earth-1a', sx: pe.sx, sy: pe.sy, r: 28 });
+    if (pe.visible) lastHitTargets.push({ id: 'earth', kind: 'earth-1a', sx: pe.sx, sy: pe.sy, r: 28 });
   } else if (sub === '1B') {
     if (state.mode1bKind === 'precession') {
       const prec = solveAxialPrecession({ yearsOffset: state.precessionYears, tiltDeg: state.tiltDeg });
@@ -701,9 +788,8 @@ export function renderOrbit3D(ctx, w, h, state, camCtrl, isDark = true) {
       s.coronaMesh.visible = false;
       s.earthMesh.position.set(0, -0.4, 0);
       s.atmoMesh.position.set(0, -0.4, 0);
-      s.earthMesh.scale.setScalar(2.4);
-      s.atmoMesh.scale.setScalar(2.4);
-      s.earthMesh.rotation.set(0, earthSpinAngle, 0);
+      s.earthMesh.scale.setScalar(2.2);
+      s.atmoMesh.scale.setScalar(2.2);
       s.earthMat.uniforms.uSunDir.value.set(1, 0.3, 0.8).normalize();
 
       const cRad = Math.min(40, prec.coneRadiusDeg) * DEG2RAD;
@@ -711,31 +797,43 @@ export function renderOrbit3D(ctx, w, h, state, camCtrl, isDark = true) {
       const ax = Math.sin(cRad) * Math.cos(aNow);
       const ay = Math.cos(cRad);
       const az = Math.sin(cRad) * Math.sin(aNow);
+      // M2 fix: align precessing Earth pole strictly to [ax, ay, az]
+      const qTilt = new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), new THREE.Vector3(ax, ay, az).normalize());
+      const qSpin = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), earthSpinAngle);
+      s.earthMesh.quaternion.copy(qTilt).multiply(qSpin);
       setSlimArrow(s.axisArrow, [0, -0.4, 0], [ax, ay, az], 2.1, isDark ? 0xfde047 : 0x92400e);
 
       s.coneMesh.visible = true;
       s.coneMesh.position.set(0, 0.5, 0);
       s.coneMesh.rotation.set(Math.PI, 0, 0);
-      s.coneMesh.scale.set(Math.tan(cRad) * 2.2, 1.0, Math.tan(cRad) * 2.2);
+      const coneScaleXZ = Math.tan(cRad) * 2.4; // exact 1.8 / 0.75
+      s.coneMesh.scale.set(coneScaleXZ, 1.0, coneScaleXZ);
 
       for (const ps of POLE_STARS) {
         if (!['polaris', 'vega', 'thuban'].includes(ps.id)) continue;
         const a = ps.cycleDeg * DEG2RAD;
-        labels3D.push({ text: ps.nameEn, pt3: [Math.sin(cRad) * 2.0 * Math.cos(a), 1.65, Math.sin(cRad) * 2.0 * Math.sin(a)], color: ps.id === prec.nearestPoleStar.id ? (isDark ? '#fde047' : '#92400e') : null, tier: 'secondary', priority: 2 });
+        labels3D.push({ text: ps.nameEn, pt3: [Math.sin(cRad) * 2.25 * Math.cos(a), 1.85, Math.sin(cRad) * 2.25 * Math.sin(a)], color: ps.id === prec.nearestPoleStar.id ? (isDark ? '#fde047' : '#92400e') : null, tier: 'secondary', priority: 2 });
       }
-      labels3D.push({ text: `ค.ศ. ${prec.calendarYear}`, pt3: [0, -1.45, 0], color: isDark ? '#7dd3fc' : '#075985', tier: 'primary', priority: 1 });
+      labels3D.push({ text: `ค.ศ. ${prec.calendarYear}`, pt3: [0, -1.65, 0], color: isDark ? '#7dd3fc' : '#075985', tier: 'primary', priority: 1 });
     } else {
-      s.earthMesh.scale.setScalar(1.8);
-      s.atmoMesh.scale.setScalar(1.8);
-      s.sunMesh.position.set(-2.3, 0, 0);
-      s.coronaMesh.position.set(-2.3, 0, 0);
-      s.earthMesh.position.set(1.2, 0, 0);
-      s.atmoMesh.position.set(1.2, 0, 0);
-      s.earthMesh.rotation.set(0, (state.solarDayFrac || 0) * Math.PI * 2, 0);
-      s.earthMat.uniforms.uSunDir.value.set(-1, 0, 0);
-      setSlimArrow(s.axisArrow, [1.2, 0, 0], [-1, 0, 0], 1.1, isDark ? 0xfde047 : 0x92400e);
-      labels3D.push({ text: 'ดวงอาทิตย์', pt3: [-2.3, 0.72, 0], color: isDark ? '#fde047' : '#92400e', tier: 'secondary', priority: 2 });
-      labels3D.push({ text: '+3 นาที 56 วิ', pt3: [1.2, 0.92, 0], color: isDark ? '#7dd3fc' : '#075985', tier: 'primary', priority: 1 });
+      const sol = solveSolarVsSidereal({ dayFraction: state.solarDayFrac, dayOfYear: state.dayOfYear });
+      const orbAng = (sol.dayFraction || 0) * 0.22;
+      const ex = 1.25 * Math.cos(orbAng);
+      const ez = -1.25 * Math.sin(orbAng);
+      s.earthMesh.scale.setScalar(1.7);
+      s.atmoMesh.scale.setScalar(1.7);
+      s.sunMesh.position.set(-2.35, 0, 0);
+      s.coronaMesh.position.set(-2.35, 0, 0);
+      s.earthMesh.position.set(ex, 0, ez);
+      s.atmoMesh.position.set(ex, 0, ez);
+      s.earthMesh.rotation.set(0, (sol.dayFraction || 0) * (Math.PI * 2 + 0.0172), 0);
+      s.earthMat.uniforms.uSunDir.value.set(-2.35 - ex, 0, -ez).normalize();
+      setSlimArrow(s.axisArrow, [ex, 0, ez], [-2.35 - ex, 0, -ez], 1.15, isDark ? 0xfde047 : 0x92400e);
+      if (showVectors) {
+        setEllipsePoints(s.sightLine, [[ex, 0.05, ez], [ex - 1.5, 0.05, ez]]);
+      }
+      labels3D.push({ text: 'ดวงอาทิตย์', pt3: [-2.35, 0.85, 0], color: isDark ? '#fde047' : '#92400e', tier: 'secondary', priority: 2 });
+      labels3D.push({ text: '+3 นาที 56 วินาที', pt3: [ex, 1.05, ez], color: isDark ? '#7dd3fc' : '#075985', tier: 'primary', priority: 1 });
     }
   } else if (sub === '2A' || sub === '2B') {
     const cfg = solvePlanetaryConfiguration({
@@ -747,6 +845,7 @@ export function renderOrbit3D(ctx, w, h, state, camCtrl, isDark = true) {
     const sc = 2.45 / maxAu;
     s.earthMesh.scale.setScalar(0.82);
     s.atmoMesh.scale.setScalar(0.82);
+    const ts = applyBodyScale(sc, cfg.planet.id);
     s.sunMesh.position.set(0, 0, 0);
     s.coronaMesh.position.set(0, 0, 0);
 
@@ -766,14 +865,21 @@ export function renderOrbit3D(ctx, w, h, state, camCtrl, isDark = true) {
 
     s.planetMesh.visible = true;
     s.planetMesh.position.set(px, 0, pz);
-    s.planetMat.color.set(isDark ? cfg.planet.colorDark : cfg.planet.colorLight);
+    s.planetMat.uniforms.uBaseColor.value.set(isDark ? cfg.planet.colorDark : cfg.planet.colorLight);
+    s.planetMat.uniforms.uSunDir.value.set(-px, 0, -pz).normalize();
+    if (cfg.planet.hasRings && !ts) {
+      s.planetRingMesh.visible = true;
+      s.planetRingMesh.position.set(px, 0, pz);
+      s.planetRingMesh.material.color.set(isDark ? cfg.planet.colorDark : cfg.planet.colorLight);
+    }
     if (showVectors) setEllipsePoints(s.sightLine, [[ex, 0.02, ez], [px, 0.02, pz]]);
 
-    labels3D.push({ text: 'โลก', pt3: [ex, 0.45, ez], color: isDark ? '#7dd3fc' : '#075985', tier: 'primary', priority: 1 });
-    labels3D.push({ text: cfg.planet.nameTh, pt3: [px, 0.45, pz], color: isDark ? cfg.planet.colorDark : cfg.planet.colorLight, tier: 'primary', priority: 1 });
-    avoid3D.push({ pt3: [0, 0, 0], r: 22 }, { pt3: [ex, 0, ez], r: 16 }, { pt3: [px, 0, pz], r: 16 });
+    labels3D.push({ text: 'โลก', pt3: [ex, ts ? 0.30 : 0.45, ez], color: isDark ? '#7dd3fc' : '#075985', tier: 'primary', priority: 1 });
+    labels3D.push({ text: cfg.planet.nameTh, pt3: [px, ts ? 0.30 : 0.45, pz], color: isDark ? cfg.planet.colorDark : cfg.planet.colorLight, tier: 'primary', priority: 1 });
+    avoid3D.push({ pt3: [0, 0, 0], r: ts ? 12 : 22 }, { pt3: [ex, 0, ez], r: ts ? 10 : 16 }, { pt3: [px, 0, pz], r: ts ? 10 : 16 });
+    if (ts) radar3D.push({ pt3: [0, 0, 0], color: '#f59e0b', r: 14 }, { pt3: [ex, 0, ez], color: '#38bdf8', r: 12 }, { pt3: [px, 0, pz], color: isDark ? cfg.planet.colorDark : cfg.planet.colorLight, r: 12 });
     const pp = projectWorldPt(px, 0, pz, s.camera, { x: 0, y: 0, w, h });
-    if (pp.visible) lastHitTargets.push({ kind: 'planet-2', sx: pp.sx, sy: pp.sy, r: 26 });
+    if (pp.visible) lastHitTargets.push({ id: cfg.planet.id, kind: 'planet-2', sx: pp.sx, sy: pp.sy, r: 26 });
   } else if (sub === '3A' || sub === '3B') {
     const syn = solveSynodicAtDay({ planetId: state.synodicPlanetId, day: state.synodicDay });
     const sc = 2.25 / Math.max(1.8, syn.planet.aAu * 1.15);
@@ -781,6 +887,7 @@ export function renderOrbit3D(ctx, w, h, state, camCtrl, isDark = true) {
     s.coronaMesh.position.set(0, 0, 0);
     s.earthMesh.scale.setScalar(0.82);
     s.atmoMesh.scale.setScalar(0.82);
+    const ts = applyBodyScale(sc, syn.planet.id);
     setCircleRing(s.orbitLineA, sc * 1.0);
     setCircleRing(s.orbitLineB, sc * syn.planet.aAu);
     const ex = syn.earthPos.x * sc; const ez = -syn.earthPos.y * sc;
@@ -791,11 +898,18 @@ export function renderOrbit3D(ctx, w, h, state, camCtrl, isDark = true) {
     s.earthMat.uniforms.uSunDir.value.set(-ex, 0, -ez).normalize();
     s.planetMesh.visible = true;
     s.planetMesh.position.set(px, 0, pz);
-    s.planetMat.color.set(isDark ? syn.planet.colorDark : syn.planet.colorLight);
+    s.planetMat.uniforms.uBaseColor.value.set(isDark ? syn.planet.colorDark : syn.planet.colorLight);
+    s.planetMat.uniforms.uSunDir.value.set(-px, 0, -pz).normalize();
+    if (syn.planet.hasRings && !ts) {
+      s.planetRingMesh.visible = true;
+      s.planetRingMesh.position.set(px, 0, pz);
+      s.planetRingMesh.material.color.set(isDark ? syn.planet.colorDark : syn.planet.colorLight);
+    }
     if (showVectors) setEllipsePoints(s.sightLine, [[ex, 0.02, ez], [px, 0.02, pz]]);
-    labels3D.push({ text: 'โลก', pt3: [ex, 0.44, ez], color: isDark ? '#7dd3fc' : '#075985', tier: 'primary', priority: 1 });
-    labels3D.push({ text: syn.planet.nameTh, pt3: [px, 0.44, pz], color: isDark ? syn.planet.colorDark : syn.planet.colorLight, tier: 'primary', priority: 1 });
-    avoid3D.push({ pt3: [0, 0, 0], r: 22 }, { pt3: [ex, 0, ez], r: 16 }, { pt3: [px, 0, pz], r: 16 });
+    labels3D.push({ text: 'โลก', pt3: [ex, ts ? 0.30 : 0.44, ez], color: isDark ? '#7dd3fc' : '#075985', tier: 'primary', priority: 1 });
+    labels3D.push({ text: syn.planet.nameTh, pt3: [px, ts ? 0.30 : 0.44, pz], color: isDark ? syn.planet.colorDark : syn.planet.colorLight, tier: 'primary', priority: 1 });
+    avoid3D.push({ pt3: [0, 0, 0], r: ts ? 12 : 22 }, { pt3: [ex, 0, ez], r: ts ? 10 : 16 }, { pt3: [px, 0, pz], r: ts ? 10 : 16 });
+    if (ts) radar3D.push({ pt3: [0, 0, 0], color: '#f59e0b', r: 14 }, { pt3: [ex, 0, ez], color: '#38bdf8', r: 12 }, { pt3: [px, 0, pz], color: isDark ? syn.planet.colorDark : syn.planet.colorLight, r: 12 });
   } else if (sub === '4A') {
     const o = solveOrbitState({ aAu: state.orbitAAu, e: state.orbitEcc, meanAnomalyDeg: state.orbitMeanDeg });
     const sc = 2.45 / Math.max(o.QAu * 1.12, showHz ? SOLAR_HZ_BOUNDS.outerAu * 1.05 : 1.5);
@@ -803,6 +917,7 @@ export function renderOrbit3D(ctx, w, h, state, camCtrl, isDark = true) {
     s.coronaMesh.position.set(0, 0, 0);
     s.earthMesh.visible = false;
     s.atmoMesh.visible = false;
+    const ts = applyBodyScale(sc, 'earth');
     const ePts = [];
     for (let i = 0; i <= 128; i += 1) {
       const th = (i / 128) * Math.PI * 2;
@@ -811,14 +926,19 @@ export function renderOrbit3D(ctx, w, h, state, camCtrl, isDark = true) {
     }
     setEllipsePoints(s.orbitLineB, ePts);
     if (showHz) { s.hzMesh.visible = true; s.hzMesh.scale.setScalar(sc); }
-    const eq = computeEqualAreaSectors({ aAu: state.orbitAAu, e: state.orbitEcc, sectorCount: 3, deltaFrac: 1 / 12 });
-    rebuildSectors(s.sectorGroup, eq, sc, isDark);
+    const secKey = `${state.orbitAAu.toFixed(2)}_${state.orbitEcc.toFixed(2)}_${sc.toFixed(2)}_${isDark ? 1 : 0}`;
+    if (s.cacheSectorKey !== secKey) {
+      const eq = computeEqualAreaSectors({ aAu: state.orbitAAu, e: state.orbitEcc, sectorCount: 3, deltaFrac: 1 / 12 });
+      rebuildSectors(s.sectorGroup, eq, sc, isDark);
+      s.cacheSectorKey = secKey;
+    }
     s.sectorGroup.visible = true;
 
     const px = o.xAu * sc; const pz = -o.yAu * sc;
     s.planetMesh.visible = true;
     s.planetMesh.position.set(px, 0, pz);
-    s.planetMat.color.setHex(isDark ? 0x7dd3fc : 0x0369a1);
+    s.planetMat.uniforms.uBaseColor.value.setHex(isDark ? 0x7dd3fc : 0x0369a1);
+    s.planetMat.uniforms.uSunDir.value.set(-px, 0, -pz).normalize();
     if (showVectors) {
       setSlimArrow(s.velArrow, [px, 0.04, pz], [o.velDir.x, 0, -o.velDir.y], Math.min(1.5, Math.max(0.45, o.speedKms * 0.028)), isDark ? 0x34d399 : 0x047857);
       setSlimArrow(s.gravArrow, [px, 0.04, pz], [o.gravDir.x, 0, -o.gravDir.y], 0.72, isDark ? 0xfb7185 : 0xbe123c);
@@ -826,11 +946,12 @@ export function renderOrbit3D(ctx, w, h, state, camCtrl, isDark = true) {
     // Radially outward offset for clean vector label separation
     const rLen = Math.hypot(px, pz) || 1;
     labels3D.push({ text: `v = ${o.speedKms.toFixed(1)} km/s`, pt3: [px + (px / rLen) * 0.65, 0.62, pz + (pz / rLen) * 0.52], color: isDark ? '#6ee7b7' : '#065f46', tier: 'primary', priority: 1 });
-    avoid3D.push({ pt3: [0, 0, 0], r: 24 }, { pt3: [px, 0, pz], r: 22 });
+    avoid3D.push({ pt3: [0, 0, 0], r: ts ? 12 : 24 }, { pt3: [px, 0, pz], r: ts ? 12 : 22 });
+    if (ts) radar3D.push({ pt3: [0, 0, 0], color: '#f59e0b', r: 14 }, { pt3: [px, 0, pz], color: '#38bdf8', r: 12 });
     const pp = projectWorldPt(px, 0, pz, s.camera, { x: 0, y: 0, w, h });
-    if (pp.visible) lastHitTargets.push({ kind: 'planet-4a', sx: pp.sx, sy: pp.sy, r: 26 });
+    if (pp.visible) lastHitTargets.push({ id: 'kepler', kind: 'planet-4a', sx: pp.sx, sy: pp.sy, r: 26 });
   } else {
-    // 4B Hohmann Transfer
+    // 4B Hohmann Transfer (C4 fix: full parametric ellipse rotated by rotOff + launchRot!)
     const hoh = solveHohmannTransfer({
       fromPlanetId: 'earth',
       toPlanetId: state.hohmannTargetId,
@@ -843,15 +964,24 @@ export function renderOrbit3D(ctx, w, h, state, camCtrl, isDark = true) {
     s.coronaMesh.position.set(0, 0, 0);
     s.earthMesh.scale.setScalar(0.75);
     s.atmoMesh.scale.setScalar(0.75);
+    const ts = applyBodyScale(sc, hoh.to.id);
     setCircleRing(s.orbitLineA, hoh.r1Au * sc);
     setCircleRing(s.orbitLineB, hoh.r2Au * sc);
 
-    const tPts = [];
-    for (let i = 0; i <= 96; i += 1) {
-      const th = solveHohmannTransfer({ fromPlanetId: 'earth', toPlanetId: state.hohmannTargetId, progress: (i / 96) * 2 });
-      tPts.push([th.scPos.x * sc, 0.03, -th.scPos.y * sc]);
+    const hKey = `${state.hohmannTargetId}_${hoh.launchRot.toFixed(3)}_${sc.toFixed(2)}`;
+    if (s.cacheHohmannKey !== hKey) {
+      const tPts = [];
+      for (let i = 0; i <= 128; i += 1) {
+        const nu = (i / 128) * Math.PI * 2;
+        const r = (hoh.aTransAu * (1 - hoh.eTrans * hoh.eTrans)) / (1 + hoh.eTrans * Math.cos(nu));
+        const th = nu + hoh.rotOff + hoh.launchRot;
+        tPts.push([r * Math.cos(th) * sc, 0.03, -r * Math.sin(th) * sc]);
+      }
+      setEllipsePoints(s.transferLine, tPts);
+      s.cacheHohmannKey = hKey;
+    } else {
+      s.transferLine.visible = true;
     }
-    setEllipsePoints(s.transferLine, tPts);
 
     s.depBurnRing.visible = true;
     s.depBurnRing.position.set(hoh.depPos.x * sc, 0.02, -hoh.depPos.y * sc);
@@ -864,7 +994,8 @@ export function renderOrbit3D(ctx, w, h, state, camCtrl, isDark = true) {
 
     s.planetMesh.visible = true;
     s.planetMesh.position.set(hoh.toPos.x * sc, 0, -hoh.toPos.y * sc);
-    s.planetMat.color.set(isDark ? hoh.to.colorDark : hoh.to.colorLight);
+    s.planetMat.uniforms.uBaseColor.value.set(isDark ? hoh.to.colorDark : hoh.to.colorLight);
+    s.planetMat.uniforms.uSunDir.value.set(-hoh.toPos.x, 0, hoh.toPos.y).normalize();
 
     s.scMesh.visible = true;
     s.scMesh.position.set(hoh.scPos.x * sc, 0.08, -hoh.scPos.y * sc);
@@ -874,7 +1005,8 @@ export function renderOrbit3D(ctx, w, h, state, camCtrl, isDark = true) {
     labels3D.push({ text: hoh.to.nameTh, pt3: [hoh.toPos.x * sc, 0.42, -hoh.toPos.y * sc], color: isDark ? hoh.to.colorDark : hoh.to.colorLight, tier: 'primary', priority: 1 });
     labels3D.push({ text: 'Δv₁', pt3: [hoh.depPos.x * sc, -0.25, -hoh.depPos.y * sc], color: isDark ? '#6ee7b7' : '#065f46', tier: 'secondary', priority: 2 });
     labels3D.push({ text: 'Δv₂', pt3: [hoh.arrPos.x * sc, -0.25, -hoh.arrPos.y * sc], color: isDark ? '#fda4af' : '#be123c', tier: 'secondary', priority: 2 });
-    avoid3D.push({ pt3: [0, 0, 0], r: 22 });
+    avoid3D.push({ pt3: [0, 0, 0], r: ts ? 12 : 22 });
+    if (ts) radar3D.push({ pt3: [0, 0, 0], color: '#f59e0b', r: 14 }, { pt3: [hoh.fromPos.x * sc, 0, -hoh.fromPos.y * sc], color: '#38bdf8', r: 12 }, { pt3: [hoh.toPos.x * sc, 0, -hoh.toPos.y * sc], color: isDark ? hoh.to.colorDark : hoh.to.colorLight, r: 12 });
   }
 
   setSharedRendererSize(w, h);
@@ -884,6 +1016,27 @@ export function renderOrbit3D(ctx, w, h, state, camCtrl, isDark = true) {
   }, { isDark, preset: 'studio', toneMapping: DIORAMA_TONE_MAPPING, toneExposure: DIORAMA_TONE_EXPOSURE });
 
   ctx.drawImage(renderer.domElement, 0, 0, w, h);
+
+  // True 1:1 Scale radar target rings & scale ruler
+  if (isTrueScale && radar3D.length > 0) {
+    ctx.save();
+    ctx.setLineDash([4, 3]);
+    ctx.lineWidth = 1.3;
+    for (const rr of radar3D) {
+      const pr = projectWorldPt(rr.pt3[0], rr.pt3[1], rr.pt3[2], s.camera, { x: 0, y: 0, w, h });
+      if (!pr.visible) continue;
+      ctx.strokeStyle = rr.color;
+      ctx.beginPath(); ctx.arc(pr.sx, pr.sy, rr.r, 0, Math.PI * 2); ctx.stroke();
+    }
+    ctx.setLineDash([]);
+    const rText = w >= 600
+      ? 'สเกลจริง 1:1 — 1 AU ≈ 107.4 D⊙ ≈ 11,741 D⊕ (ซูมเข้าเพื่อดูขนาดจริง)'
+      : 'สเกลจริง 1:1 (1 AU ≈ 107.4 D⊙)';
+    drawCleanLabel(ctx, rText, w * 0.5, sub === '1A' ? 132 : 76, { minX: 14, maxX: w - 14, minY: 48, maxY: h - 76 }, {
+      isDark, fontSize: 10, tier: 'secondary', color: isDark ? '#6ee7b7' : '#065f46', family: FONT_FAMILY
+    });
+    ctx.restore();
+  }
 
   // Guarded projected clean halo labels
   if (showLabels && labels3D.length > 0) {

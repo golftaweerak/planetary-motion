@@ -14,21 +14,22 @@ import {
   POLE_STARS,
   SEASON_MARKS,
   DEG2RAD
-} from '../core/physics-axial-time.js?v=2';
+} from '../core/physics-axial-time.js?v=3';
 import {
   SOLAR_HZ_BOUNDS,
-  solvePlanetaryConfiguration
-} from '../core/physics-configurations.js?v=2';
+  solvePlanetaryConfiguration,
+  computeSolarTrueScaleGeometry
+} from '../core/physics-configurations.js?v=3';
 import {
   solveSynodicPeriod,
   computeRetrogradeTrack,
   solveSynodicAtDay
-} from '../core/physics-synodic-retrograde.js?v=2';
+} from '../core/physics-synodic-retrograde.js?v=3';
 import {
   solveOrbitState,
   computeEqualAreaSectors,
   solveHohmannTransfer
-} from '../core/physics-kepler.js?v=2';
+} from '../core/physics-kepler.js?v=3';
 import {
   drawCleanLabel,
   getCleanLabelColors,
@@ -289,13 +290,16 @@ export function drawTelescopicPhaseInset(ctx, rect, cfg, isDark) {
   ctx.restore();
 }
 
-function drawEarthWithLatArc(ctx, ex, ey, r, axialSol, isDark) {
+function drawEarthWithLatArc(ctx, ex, ey, r, axialSol, isDark, sunX, sunY) {
   const p = getPalette(isDark);
   const tiltRad = axialSol.tiltDeg * DEG2RAD;
   const axLen = r * 1.75;
   const nx = Math.sin(tiltRad);
   const ny = -Math.cos(tiltRad);
-  const sunOnLeft = Math.cos(axialSol.earthOrbitAngleDeg * DEG2RAD) > 0;
+  // C2 fix: Smoothly orient sunlit semicircle directly toward the Sun year-round (zero equinox snap!)
+  const sunAng = (Number.isFinite(sunX) && Number.isFinite(sunY))
+    ? Math.atan2(sunY - ey, sunX - ex)
+    : (Math.cos(axialSol.earthOrbitAngleDeg * DEG2RAD) > 0 ? Math.PI : 0);
 
   ctx.save();
   ctx.fillStyle = isDark ? '#0f1f3d' : '#1e3a5f';
@@ -305,7 +309,8 @@ function drawEarthWithLatArc(ctx, ex, ey, r, axialSol, isDark) {
   ctx.beginPath(); ctx.arc(ex, ey, r, 0, Math.PI * 2); ctx.clip();
   ctx.fillStyle = isDark ? '#38bdf8' : '#0284c7';
   ctx.beginPath();
-  ctx.arc(ex + (sunOnLeft ? -r * 0.2 : r * 0.2), ey, r, sunOnLeft ? Math.PI * 0.5 : -Math.PI * 0.5, sunOnLeft ? Math.PI * 1.5 : Math.PI * 0.5, false);
+  ctx.arc(ex, ey, r, sunAng - Math.PI * 0.5, sunAng + Math.PI * 0.5, false);
+  ctx.closePath();
   ctx.fill();
   ctx.restore();
 
@@ -318,6 +323,7 @@ function drawEarthWithLatArc(ctx, ex, ey, r, axialSol, isDark) {
   const py = Math.sin(tiltRad);
 
   const dayFrac = axialSol.dayHours / 24;
+  const sunOnLeft = Math.cos(sunAng) < 0;
   const sx1 = bcx - px * bandHalf; const sy1 = bcy - py * bandHalf;
   const sx2 = bcx + px * bandHalf; const sy2 = bcy + py * bandHalf;
   const midFrac = sunOnLeft ? dayFrac : 1 - dayFrac;
@@ -340,9 +346,10 @@ export function renderDiagram2D(ctx, w, h, state, isDark = true) {
   const showLabels = state.layers?.showLabels !== false;
   const showVectors = state.layers?.showVectors !== false;
   const showHz = state.showHzBand !== false && state.layers?.showHzBand !== false;
-  const isCompact = w < 760;
+  const isCompact = w < 760 || h < 540;
   const isNarrow = w < 640;
-  const bounds = { minX: 14, maxX: w - 14, minY: 120, maxY: h - 76 };
+  const isTrueScale = Boolean(state.trueScale);
+  const bounds = { minX: 14, maxX: w - 14, minY: 120, maxY: h - (isCompact ? 132 : 84) };
 
   drawBackdrop(ctx, w, h, isDark);
 
@@ -386,17 +393,29 @@ export function renderDiagram2D(ctx, w, h, state, isDark = true) {
       }
     }
 
-    drawSunMarker(ctx, cx, cy, 24, isDark);
+    const ts1a = isTrueScale ? computeSolarTrueScaleGeometry(rx, 'earth') : null;
+    drawSunMarker(ctx, cx, cy, ts1a ? Math.max(3.5, ts1a.sunR) : 24, isDark);
     const ang = axial.earthOrbitAngleDeg * DEG2RAD;
     const ex = cx + rx * Math.cos(ang);
     const ey = cy - ry * Math.sin(ang);
-    const earthR = isNarrow ? 21 : 27;
-    drawEarthWithLatArc(ctx, ex, ey, earthR, axial, isDark);
+    const earthR = ts1a ? Math.max(2.2, ts1a.earthR) : (isNarrow ? 21 : 27);
+    if (ts1a) {
+      ctx.save();
+      ctx.fillStyle = isDark ? '#38bdf8' : '#0284c7';
+      ctx.beginPath(); ctx.arc(ex, ey, earthR, 0, Math.PI * 2); ctx.fill();
+      ctx.setLineDash([4, 3]); ctx.lineWidth = 1.2;
+      ctx.strokeStyle = '#f59e0b'; ctx.beginPath(); ctx.arc(cx, cy, 14, 0, Math.PI * 2); ctx.stroke();
+      ctx.strokeStyle = '#38bdf8'; ctx.beginPath(); ctx.arc(ex, ey, 12, 0, Math.PI * 2); ctx.stroke();
+      ctx.restore();
+    } else {
+      drawEarthWithLatArc(ctx, ex, ey, earthR, axial, isDark, cx, cy);
+    }
 
     if (showLabels) {
-      labels.push({ text: 'ดวงอาทิตย์', sx: cx, sy: cy + 38, fontSize: 10.5, tier: 'secondary', priority: 2 });
-      labels.push({ text: `โลก (${axial.dateTh})`, sx: ex, sy: ey + earthR + 18, fontSize: 10.5, color: p.accent, priority: 1 });
-      flushLabelsGuarded(ctx, labels, bounds, isDark, [{ x: cx, y: cy, r: 26 }, { x: ex, y: ey, r: earthR + 4 }]);
+      labels.push({ text: 'ดวงอาทิตย์', sx: cx, sy: cy + (ts1a ? 24 : 38), fontSize: 10.5, tier: 'secondary', priority: 2 });
+      labels.push({ text: `โลก (${axial.dateTh})`, sx: ex, sy: ey + earthR + (ts1a ? 18 : 18), fontSize: 10.5, color: p.accent, priority: 1 });
+      if (ts1a) labels.push({ text: 'สเกลจริง 1:1 (1 AU ≈ 107.4 D⊙ ≈ 11,741 D⊕)', sx: cx, sy: bounds.maxY - 6, fontSize: 10, color: isDark ? '#6ee7b7' : '#065f46', priority: 2 });
+      flushLabelsGuarded(ctx, labels, bounds, isDark, [{ x: cx, y: cy, r: ts1a ? 14 : 26 }, { x: ex, y: ey, r: Math.max(12, earthR + 4) }]);
     }
     return;
   }
@@ -455,15 +474,21 @@ export function renderDiagram2D(ctx, w, h, state, isDark = true) {
     const sunX = leftCx - Math.min(w * 0.24, 175);
     drawSunMarker(ctx, sunX, cy, 22, isDark);
 
-    const e0x = leftCx; const e0y = cy + 30;
-    const e1x = leftCx + 68; const e1y = cy - 48;
+    const e0x = leftCx; const e0y = cy + 34;
+    const f = Math.max(0, Math.min(1, sol.dayFraction || 0));
+    const e1x = leftCx + 68 * Math.max(0.15, f);
+    const e1y = cy + 34 - 84 * f;
     ctx.strokeStyle = p.orbit; ctx.setLineDash([5, 4]);
     ctx.beginPath(); ctx.moveTo(e0x, e0y); ctx.quadraticCurveTo(leftCx + 42, cy - 2, e1x, e1y); ctx.stroke(); ctx.setLineDash([]);
 
     ctx.globalAlpha = 0.45; ctx.fillStyle = p.earth;
-    ctx.beginPath(); ctx.arc(e0x, e0y, rE * 0.85, 0, Math.PI * 2); ctx.fill(); ctx.globalAlpha = 1;
+    ctx.beginPath(); ctx.arc(e0x, e0y, rE * 0.82, 0, Math.PI * 2); ctx.fill(); ctx.globalAlpha = 1;
     ctx.fillStyle = p.earth;
     ctx.beginPath(); ctx.arc(e1x, e1y, rE, 0, Math.PI * 2); ctx.fill();
+    // Live spinning meridian pointer driven by solarDayFrac
+    const spinAng = Math.PI + f * (Math.PI * 2 + 0.0172);
+    ctx.strokeStyle = '#fde047'; ctx.lineWidth = 2.0;
+    ctx.beginPath(); ctx.moveTo(e1x, e1y); ctx.lineTo(e1x + Math.cos(spinAng) * rE, e1y + Math.sin(spinAng) * rE); ctx.stroke();
 
     drawSlimArrow(ctx, e1x, e1y, e1x - rE - 28, e1y, isDark ? '#7dd3fc' : '#0369a1', 1.8, 7);
     const sd = Math.hypot(sunX - e1x, cy - e1y) || 1;
@@ -549,13 +574,15 @@ export function renderDiagram2D(ctx, w, h, state, isDark = true) {
       flushLabelsGuarded(ctx, [
         { text: 'โลก', sx: ePt.x, sy: ePt.y + 18, fontSize: 10.5, priority: 1 },
         { text: cfg.planet.nameTh, sx: pPt.x, sy: pPt.y - 18, fontSize: 10.5, color: isDark ? cfg.planet.colorDark : cfg.planet.colorLight, priority: 1 },
-        { text: `ε = ${cfg.elongDeg.toFixed(1)}° (${cfg.elongSignedDeg >= 0 ? 'E' : 'W'})`, sx: cx, sy: h - 86, fontSize: 11, color: p.accent, priority: 1 }
+        { text: `ε = ${cfg.elongDeg.toFixed(1)}° (${cfg.elongSignedDeg >= 0 ? 'E' : 'W'})`, sx: cx, sy: isCompact ? Math.min(h - 142, cy + scale * maxAu + 26) : h - 102, fontSize: 11, color: p.accent, priority: 1 }
       ], bounds, isDark, [{ x: cx, y: cy, r: 18 }, { x: ePt.x, y: ePt.y, r: 10 }, { x: pPt.x, y: pPt.y, r: 11 }]);
     }
 
-    if (!isCompact) {
-      const cardW = Math.min(248, w * 0.28);
-      drawHorizonSkyMiniDome(ctx, { x: w - cardW - 18, y: 74, w: cardW, h: 168 }, {
+    if (!isCompact || state.showMobileInset) {
+      const cardW = isCompact ? Math.min(200, w - 28) : Math.min(248, w * 0.28);
+      const cardX = isCompact ? 14 : w - cardW - 18;
+      const cardY = isCompact ? 104 : 74;
+      drawHorizonSkyMiniDome(ctx, { x: cardX, y: cardY, w: cardW, h: isCompact ? 132 : 168 }, {
         isDark,
         elongSignedDeg: cfg.elongSignedDeg,
         illuminatedFrac: cfg.illuminatedFrac,
@@ -565,7 +592,11 @@ export function renderDiagram2D(ctx, w, h, state, isDark = true) {
         onLabelRect: recordPmOverlayRect,
         onHudRect: recordPmOverlayRect
       });
-      drawTelescopicPhaseInset(ctx, { x: w - cardW - 18, y: 254, w: cardW, h: 146 }, cfg, isDark);
+      if (!isCompact) {
+        drawTelescopicPhaseInset(ctx, { x: w - cardW - 18, y: 254, w: cardW, h: 146 }, cfg, isDark);
+      } else {
+        drawTelescopicPhaseInset(ctx, { x: cardX, y: cardY + 138, w: cardW, h: 118 }, cfg, isDark);
+      }
     }
     return;
   }
@@ -597,13 +628,15 @@ export function renderDiagram2D(ctx, w, h, state, isDark = true) {
       flushLabelsGuarded(ctx, [
         { text: 'โลก', sx: ePt.x, sy: ePt.y + 18, fontSize: 10, priority: 1 },
         { text: syn.planet.nameTh, sx: pPt.x, sy: pPt.y - 18, fontSize: 10, priority: 1 },
-        ...(sub === '3A' ? [{ text: `S = ${solveSynodicPeriod(state.synodicPlanetId).synodicDays.toFixed(1)} วัน`, sx: cx, sy: h - 86, fontSize: 11, color: p.accent, priority: 1 }] : [])
+        ...(sub === '3A' ? [{ text: `S = ${solveSynodicPeriod(state.synodicPlanetId).synodicDays.toFixed(1)} วัน`, sx: cx, sy: isCompact ? Math.min(h - 142, cy + scale * maxAu + 26) : h - 102, fontSize: 11, color: p.accent, priority: 1 }] : [])
       ], bounds, isDark, [{ x: cx, y: cy, r: 16 }, { x: ePt.x, y: ePt.y, r: 9 }, { x: pPt.x, y: pPt.y, r: 10 }]);
     }
 
-    if (sub === '3B' && !isCompact) {
-      const bandW = Math.min(400, w * 0.43);
-      drawEclipticZodiacBand(ctx, { x: w - bandW - 18, y: 74, w: bandW, h: 196 }, {
+    if (sub === '3B' && (!isCompact || state.showMobileInset)) {
+      const bandW = isCompact ? Math.min(340, w - 28) : Math.min(400, w * 0.43);
+      const bandX = isCompact ? (w - bandW) * 0.5 : w - bandW - 18;
+      const bandY = isCompact ? 104 : 74;
+      drawEclipticZodiacBand(ctx, { x: bandX, y: bandY, w: bandW, h: isCompact ? 156 : 196 }, {
         isDark,
         trackPts: track.points,
         currentIndex: track.currentIndex,
@@ -648,9 +681,9 @@ export function renderDiagram2D(ctx, w, h, state, isDark = true) {
 
     const pPt = toPt(o.xAu, o.yAu);
     if (showVectors) {
-      const vLen = Math.min(62, Math.max(20, o.speedKms * 1.15));
-      drawSlimArrow(ctx, pPt.x, pPt.y, pPt.x + o.velDir.x * vLen, pPt.y - o.velDir.y * vLen, isDark ? '#34d399' : '#047857', 2.0, 8);
-      drawSlimArrow(ctx, pPt.x, pPt.y, pPt.x + o.gravDir.x * 28, pPt.y - o.gravDir.y * 28, isDark ? '#fb7185' : '#be123c', 1.8, 7);
+      const vLen = Math.min(72, Math.max(34, o.speedKms * 1.45));
+      drawSlimArrow(ctx, pPt.x, pPt.y, pPt.x + o.velDir.x * vLen, pPt.y - o.velDir.y * vLen, isDark ? '#34d399' : '#047857', 2.2, 9);
+      drawSlimArrow(ctx, pPt.x, pPt.y, pPt.x + o.gravDir.x * 32, pPt.y - o.gravDir.y * 32, isDark ? '#fb7185' : '#be123c', 1.9, 8);
     }
 
     drawSunMarker(ctx, cx, cy, 14, isDark);
@@ -663,7 +696,7 @@ export function renderDiagram2D(ctx, w, h, state, isDark = true) {
       const rLen = Math.hypot(rx, ry) || 1;
       flushLabelsGuarded(ctx, [
         { text: `v = ${o.speedKms.toFixed(1)} km/s`, sx: pPt.x + (rx / rLen) * 38, sy: pPt.y + (ry / rLen) * 28, fontSize: 10.5, color: isDark ? '#6ee7b7' : '#065f46', priority: 1 },
-        { text: `P = ${o.periodYr.toFixed(2)} ปี • e = ${o.e.toFixed(2)}`, sx: w * 0.5, sy: h - 86, fontSize: 11, color: p.accent, priority: 1 }
+        { text: `P = ${o.periodYr.toFixed(2)} ปี • e = ${o.e.toFixed(2)}`, sx: w * 0.5, sy: isCompact ? Math.min(h - 142, cy + scale * maxR + 22) : h - 102, fontSize: 11, color: p.accent, priority: 1 }
       ], bounds, isDark, [{ x: cx, y: cy, r: 18 }, { x: pPt.x, y: pPt.y, r: 14 }]);
     }
     return;
@@ -688,13 +721,15 @@ export function renderDiagram2D(ctx, w, h, state, isDark = true) {
   ctx.strokeStyle = p.orbitStrong;
   ctx.beginPath(); ctx.arc(cx, cy, hoh.r2Au * scale, 0, Math.PI * 2); ctx.stroke();
 
-  // Transfer ellipse (dashed full path, bright outbound arc)
-  ctx.strokeStyle = isDark ? 'rgba(253, 224, 71, 0.35)' : 'rgba(180, 83, 9, 0.28)';
+  // C4 fix: Parametric full transfer ellipse rotated by hoh.rotOff + hoh.launchRot
+  ctx.strokeStyle = isDark ? 'rgba(253, 224, 71, 0.38)' : 'rgba(180, 83, 9, 0.32)';
   ctx.lineWidth = 1.5; ctx.setLineDash([4, 5]);
   ctx.beginPath();
-  for (let i = 0; i <= 80; i += 1) {
-    const th = solveHohmannTransfer({ fromPlanetId: 'earth', toPlanetId: state.hohmannTargetId, progress: (i / 80) * 2 });
-    const pt = toPt(th.scPos.x, th.scPos.y);
+  for (let i = 0; i <= 96; i += 1) {
+    const nu = (i / 96) * Math.PI * 2;
+    const r = (hoh.aTransAu * (1 - hoh.eTrans * hoh.eTrans)) / (1 + hoh.eTrans * Math.cos(nu));
+    const th = nu + hoh.rotOff + hoh.launchRot;
+    const pt = toPt(r * Math.cos(th), r * Math.sin(th));
     if (i === 0) ctx.moveTo(pt.x, pt.y); else ctx.lineTo(pt.x, pt.y);
   }
   ctx.stroke(); ctx.setLineDash([]);
@@ -702,8 +737,10 @@ export function renderDiagram2D(ctx, w, h, state, isDark = true) {
   ctx.strokeStyle = isDark ? '#fde047' : '#b45309'; ctx.lineWidth = 2.3;
   ctx.beginPath();
   for (let i = 0; i <= 48; i += 1) {
-    const th = solveHohmannTransfer({ fromPlanetId: 'earth', toPlanetId: state.hohmannTargetId, progress: i / 48 });
-    const pt = toPt(th.scPos.x, th.scPos.y);
+    const nu = hoh.isOutward ? (i / 48) * Math.PI : Math.PI + (i / 48) * Math.PI;
+    const r = (hoh.aTransAu * (1 - hoh.eTrans * hoh.eTrans)) / (1 + hoh.eTrans * Math.cos(nu));
+    const th = nu + hoh.rotOff + hoh.launchRot;
+    const pt = toPt(r * Math.cos(th), r * Math.sin(th));
     if (i === 0) ctx.moveTo(pt.x, pt.y); else ctx.lineTo(pt.x, pt.y);
   }
   ctx.stroke();
@@ -716,10 +753,15 @@ export function renderDiagram2D(ctx, w, h, state, isDark = true) {
   ctx.strokeStyle = '#fb7185';
   ctx.beginPath(); ctx.arc(aPt.x, aPt.y, 9, 0, Math.PI * 2); ctx.stroke();
 
-  // Direction chevron at progress = 0.5
-  const mid = solveHohmannTransfer({ fromPlanetId: 'earth', toPlanetId: state.hohmannTargetId, progress: 0.5 });
-  const mid2 = solveHohmannTransfer({ fromPlanetId: 'earth', toPlanetId: state.hohmannTargetId, progress: 0.54 });
-  const m1 = toPt(mid.scPos.x, mid.scPos.y); const m2 = toPt(mid2.scPos.x, mid2.scPos.y);
+  // Direction chevron at mid-transfer
+  const nuMid1 = hoh.isOutward ? Math.PI * 0.5 : Math.PI * 1.5;
+  const nuMid2 = nuMid1 + 0.14;
+  const rMid1 = (hoh.aTransAu * (1 - hoh.eTrans * hoh.eTrans)) / (1 + hoh.eTrans * Math.cos(nuMid1));
+  const rMid2 = (hoh.aTransAu * (1 - hoh.eTrans * hoh.eTrans)) / (1 + hoh.eTrans * Math.cos(nuMid2));
+  const thM1 = nuMid1 + hoh.rotOff + hoh.launchRot;
+  const thM2 = nuMid2 + hoh.rotOff + hoh.launchRot;
+  const m1 = toPt(rMid1 * Math.cos(thM1), rMid1 * Math.sin(thM1));
+  const m2 = toPt(rMid2 * Math.cos(thM2), rMid2 * Math.sin(thM2));
   drawSlimArrow(ctx, m1.x, m1.y, m2.x, m2.y, isDark ? '#fde047' : '#b45309', 2.0, 8);
 
   const fPt = toPt(hoh.fromPos.x, hoh.fromPos.y);
@@ -738,12 +780,13 @@ export function renderDiagram2D(ctx, w, h, state, isDark = true) {
   ctx.closePath(); ctx.fill();
 
   if (showLabels) {
+    const capY = isCompact ? Math.min(h - 142, cy + scale * maxR + 18) : h - 102;
     flushLabelsGuarded(ctx, [
       { text: 'โลก', sx: fPt.x, sy: fPt.y + 18, fontSize: 10, priority: 1 },
       { text: hoh.to.nameTh, sx: tPt.x, sy: tPt.y - 18, fontSize: 10, priority: 1 },
       { text: 'Δv₁', sx: dPt.x + 18, sy: dPt.y + 14, fontSize: 9.5, color: isDark ? '#6ee7b7' : '#065f46', priority: 2 },
       { text: 'Δv₂', sx: aPt.x - 18, sy: aPt.y - 14, fontSize: 9.5, color: isDark ? '#fda4af' : '#be123c', priority: 2 },
-      { text: `Δv = ${hoh.dvTotalKms.toFixed(2)} km/s • ${hoh.tTransDays.toFixed(0)} วัน • α = ${hoh.leadAngleDeg.toFixed(1)}°`, sx: cx, sy: h - 86, fontSize: 10.5, color: p.accent, priority: 1 }
+      { text: `Δv = ${hoh.dvTotalKms.toFixed(2)} km/s • ${hoh.tTransDays.toFixed(0)} วัน • α = ${hoh.leadAngleDeg.toFixed(1)}°`, sx: cx, sy: capY, fontSize: 10.5, color: p.accent, priority: 1 }
     ], bounds, isDark, [{ x: cx, y: cy, r: 16 }, { x: fPt.x, y: fPt.y, r: 9 }, { x: tPt.x, y: tPt.y, r: 10 }]);
   }
 }

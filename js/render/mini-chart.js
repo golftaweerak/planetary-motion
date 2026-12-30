@@ -4,10 +4,10 @@
  */
 
 import { prepChartCanvas, getChartPalette, drawChartFrame, drawSeriesCurve } from '../../share/physics-charts-core.js?v=10';
-import { solveAxialSeasons } from '../core/physics-axial-time.js?v=2';
-import { solvePlanetaryConfiguration } from '../core/physics-configurations.js?v=2';
-import { computeRetrogradeTrack } from '../core/physics-synodic-retrograde.js?v=2';
-import { solveOrbitState } from '../core/physics-kepler.js?v=2';
+import { solveAxialSeasons, solveEquationOfTime } from '../core/physics-axial-time.js?v=3';
+import { solvePlanetaryConfiguration } from '../core/physics-configurations.js?v=3';
+import { computeRetrogradeTrack } from '../core/physics-synodic-retrograde.js?v=3';
+import { solveOrbitState, solveHohmannTransfer } from '../core/physics-kepler.js?v=3';
 
 /**
  * Pure data builder exported for unit tests (exact axis & marker alignment).
@@ -16,6 +16,23 @@ export function computeMiniChartSeries(state) {
   const mode = state?.activeMode || 'mode1';
 
   if (mode === 'mode1') {
+    if (state.mode1SubView === '1B' && state.mode1bKind === 'solar-sidereal') {
+      const pts = [];
+      for (let d = 1; d <= 365; d += 7) {
+        pts.push({ x: d, y: solveEquationOfTime(d, state.tiltDeg).eotMin });
+      }
+      const dayClamped = ((Number(state.dayOfYear) - 1) % 365 + 365) % 365 + 1;
+      const cur = solveEquationOfTime(dayClamped, state.tiltDeg);
+      return {
+        mode,
+        xMin: 1, xMax: 365, yMin: -20, yMax: 22,
+        xLabel: 'วันในรอบปี (1=ม.ค. 365=ธ.ค.)',
+        yLabel: 'สมการเวลา (นาที)',
+        pts,
+        markerPt: { x: dayClamped, y: cur.eotMin },
+        colorKey: 'es'
+      };
+    }
     const pts = [];
     for (let d = 1; d <= 365; d += 7) {
       pts.push({ x: d, y: solveAxialSeasons({ dayOfYear: d, latDeg: state.latDeg, tiltDeg: state.tiltDeg }).dayHours });
@@ -30,7 +47,7 @@ export function computeMiniChartSeries(state) {
       xMin: 1,
       xMax: 365,
       yMin: 0,
-      yMax: 24,
+      yMax: 26.5,
       xLabel: 'วันในรอบปี (1=ม.ค. 365=ธ.ค.)',
       yLabel: 'กลางวัน (ชม.)',
       pts,
@@ -51,8 +68,8 @@ export function computeMiniChartSeries(state) {
       xMin: -180,
       xMax: 180,
       yMin: 0,
-      yMax: cur.planet.type === 'inferior' ? 56 : 190,
-      xLabel: 'มุมเฟสซินอดิก (°)',
+      yMax: cur.planet.type === 'inferior' ? 56 : 198,
+      xLabel: 'มุมสัมพัทธ์ (°)',
       yLabel: 'มุมห่าง ε (°)',
       pts,
       markerPt: { x: state.configPhaseOffsetDeg, y: cur.elongDeg },
@@ -70,11 +87,41 @@ export function computeMiniChartSeries(state) {
       xMax: tr.tEnd,
       yMin: Math.min(...vals) - 4,
       yMax: Math.max(...vals) + 4,
-      xLabel: 'วัน (rolling)',
+      xLabel: 'วันต่อเนื่อง',
       yLabel: 'ลองจิจูด λ (°)',
       pts: tr.points.map((pt) => ({ x: pt.day, y: pt.unwrappedLonDeg })),
       markerPt: { x: cur.day, y: cur.unwrappedLonDeg },
       colorKey: 'p'
+    };
+  }
+
+  if (state.mode4SubView === '4B') {
+    const pts = [];
+    let maxV = 40;
+    for (let i = 0; i <= 32; i += 1) {
+      const prog = i / 32;
+      const h = solveHohmannTransfer({ fromPlanetId: 'earth', toPlanetId: state.hohmannTargetId, progress: prog });
+      pts.push({ x: prog * 100, y: h.scSpeedKms });
+      if (h.scSpeedKms > maxV) maxV = h.scSpeedKms;
+    }
+    const cur = solveHohmannTransfer({
+      fromPlanetId: 'earth',
+      toPlanetId: state.hohmannTargetId,
+      progress: state.hohmannProgress,
+      elapsedDays: state.hohmannElapsedDays,
+      loopMode: state.hohmannLoopMode || 'coast'
+    });
+    return {
+      mode,
+      xMin: 0,
+      xMax: 100,
+      yMin: 0,
+      yMax: maxV * 1.15,
+      xLabel: 'ความคืบหน้าโฮมันน์ (%)',
+      yLabel: 'อัตราเร็ว v (km/s)',
+      pts,
+      markerPt: { x: Math.min(100, (cur.progress || 0) * 100), y: cur.scSpeedKms },
+      colorKey: 'total'
     };
   }
 

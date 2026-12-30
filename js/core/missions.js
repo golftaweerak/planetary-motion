@@ -3,10 +3,10 @@
  * Pure DOM-free ES Module (zero forbidden curriculum tier labels, zero emojis).
  */
 
-import { solveAxialSeasons, solveAxialPrecession } from './physics-axial-time.js?v=2';
-import { solvePlanetaryConfiguration } from './physics-configurations.js?v=2';
-import { solveSynodicAtDay } from './physics-synodic-retrograde.js?v=2';
-import { solveOrbitState, solveHohmannTransfer } from './physics-kepler.js?v=2';
+import { solveAxialSeasons, solveAxialPrecession } from './physics-axial-time.js?v=3';
+import { solvePlanetaryConfiguration } from './physics-configurations.js?v=3';
+import { solveSynodicAtDay } from './physics-synodic-retrograde.js?v=3';
+import { solveOrbitState, solveHohmannTransfer } from './physics-kepler.js?v=3';
 
 export const DEFAULT_STATE = Object.freeze({
   activeMode: 'mode1',
@@ -44,6 +44,8 @@ export const DEFAULT_STATE = Object.freeze({
   speedIdx: 2,
   splitActive: false,
   viewMode: '3d',
+  trueScale: false,
+  showMobileInset: false,
   layers: {
     showLabels: true,
     showVectors: true,
@@ -160,7 +162,7 @@ export const LAB_MISSIONS = Object.freeze([
     goalTh: 'ในโหมด 4B เลือกปลายทางดาวอังคาร และเลื่อนความคืบหน้าการเดินทางจนยานเทียบวงโคจร (≥ 95%)',
     hintTh: 'เลือกปลายทาง "ดาวอังคาร" แล้วเลื่อนความคืบหน้าวงโคจรถ่ายโอนไปที่ 100%',
     explainTh: 'ยานออกจากโลกด้วย Δv₁ ≈ 2.94 km/s เดินทางตามวงรีครึ่งรอบนาน ~259 วัน แล้วจุดเครื่องยนต์ครั้งที่ 2 (Δv₂ ≈ 2.65 km/s) เพื่อเข้าสู่วงโคจรดาวอังคาร',
-    solvePatch: { activeMode: 'mode4', mode4SubView: '4B', hohmannTargetId: 'mars', hohmannProgress: 1.0 },
+    solvePatch: { activeMode: 'mode4', mode4SubView: '4B', hohmannTargetId: 'mars', hohmannProgress: 1.0, hohmannElapsedDays: null },
     checks: [
       { label: 'เลือกปลายทางดาวอังคาร (4B)', test: (s) => s.hohmannTargetId === 'mars' },
       { label: 'ยานถึงวงโคจรปลายทาง (≥ 95%)', test: (s) => s.hohmannProgress >= 0.95 && solveHohmannTransfer({ fromPlanetId: 'earth', toPlanetId: s.hohmannTargetId, progress: s.hohmannProgress }).scDistAu >= 1.48 }

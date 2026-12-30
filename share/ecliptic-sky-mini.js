@@ -341,14 +341,23 @@ export function drawHorizonSkyMiniDome(ctx, rect, opts = {}) {
   ctx.arc(pX, pY, pDiscR, 0, Math.PI * 2);
   ctx.clip();
   const k = illuminatedFrac !== null ? clamp(illuminatedFrac, 0, 1) : (isOpposition ? 1 : 0.55);
-  ctx.fillStyle = planetColor;
-  if (isOpposition || k >= 0.96) {
+  const darkDiscCol = isDark ? '#1e293b' : '#94a3b8';
+  if (isOpposition || k >= 0.98) {
+    ctx.fillStyle = planetColor;
     ctx.fillRect(pX - pDiscR, pY - pDiscR, pDiscR * 2, pDiscR * 2);
-  } else {
-    // Orient sunlit hemisphere directly toward the Sun marker (evening -> right/W, morning -> left/E)
+  } else if (k > 0.02) {
+    // Exact orthographic ellipse terminator rotated toward the Sun marker
     const angToSun = Math.atan2(sunY - pY, sunX - pX);
+    ctx.translate(pX, pY);
+    ctx.rotate(angToSun);
+    ctx.fillStyle = planetColor;
     ctx.beginPath();
-    ctx.arc(pX + Math.cos(angToSun) * pDiscR * (1 - k) * 1.15, pY + Math.sin(angToSun) * pDiscR * (1 - k) * 1.15, pDiscR * 1.05, 0, Math.PI * 2);
+    ctx.arc(0, 0, pDiscR, -Math.PI * 0.5, Math.PI * 0.5);
+    ctx.fill();
+    const rx = Math.abs(2 * k - 1) * pDiscR;
+    ctx.fillStyle = k >= 0.5 ? planetColor : darkDiscCol;
+    ctx.beginPath();
+    ctx.ellipse(0, 0, Math.max(0.05, rx), pDiscR, 0, 0, Math.PI * 2);
     ctx.fill();
   }
   ctx.restore();
@@ -480,6 +489,22 @@ export function drawEclipticZodiacBand(ctx, rect, opts = {}) {
   ctx.stroke();
   ctx.setLineDash([]);
 
+  // Mark 0°/360° Vernal Equinox wrap boundary if inside window
+  for (const eqLon of [0, 360, 720]) {
+    if (eqLon > lonMin + 2 && eqLon < lonMax - 2) {
+      const ex = toX(eqLon);
+      ctx.save();
+      ctx.strokeStyle = isDark ? 'rgba(248, 250, 252, 0.35)' : 'rgba(15, 23, 42, 0.28)';
+      ctx.setLineDash([3, 3]);
+      ctx.lineWidth = 1;
+      ctx.beginPath(); ctx.moveTo(ex, inner.y); ctx.lineTo(ex, inner.y + inner.h); ctx.stroke();
+      ctx.restore();
+      placeMeasuredText(ctx, '0°/360°', ex, inner.y + 18, {
+        rect: inner, placedBoxes, font: `600 8.5px ${FONT_FAMILY}`, fill: muted, halo, skipOnOverlap: true
+      });
+    }
+  }
+
   // Render zodiac constellations visible in [lonMin, lonMax]
   const lineCol = isDark ? 'rgba(125, 211, 252, 0.30)' : 'rgba(7, 89, 133, 0.28)';
   const starCol = isDark ? 'rgba(226, 232, 240, 0.78)' : 'rgba(15, 23, 42, 0.55)';
@@ -600,13 +625,13 @@ export function drawEclipticZodiacBand(ctx, rect, opts = {}) {
   ctx.lineWidth = 1;
   ctx.strokeRect(inner.x, inner.y, inner.w, inner.h);
 
-  // Longitude ticks hint at bottom edges
+  // Longitude ticks hint at bottom edges (astronomical sky convention: λ decreases left → right)
   const leftLon = Math.round(wrapDeg360(lonMax));
   const rightLon = Math.round(wrapDeg360(lonMin));
-  placeMeasuredText(ctx, `${leftLon}°`, inner.x + 4, inner.y + inner.h - 8, {
+  placeMeasuredText(ctx, `λ ${leftLon}°`, inner.x + 4, inner.y + inner.h - 8, {
     rect: inner, placedBoxes, align: 'left', font: `500 8.5px ${FONT_FAMILY}`, fill: muted, halo, skipOnOverlap: true
   });
-  placeMeasuredText(ctx, `${rightLon}°`, inner.x + inner.w - 4, inner.y + inner.h - 8, {
+  placeMeasuredText(ctx, `λ ${rightLon}°`, inner.x + inner.w - 4, inner.y + inner.h - 8, {
     rect: inner, placedBoxes, align: 'right', font: `500 8.5px ${FONT_FAMILY}`, fill: muted, halo, skipOnOverlap: true
   });
 

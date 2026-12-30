@@ -4,6 +4,7 @@
  */
 
 export const AU_KM = 149597870.7;
+export const SUN_RADIUS_KM = 696340;
 export const DEG2RAD = Math.PI / 180;
 export const RAD2DEG = 180 / Math.PI;
 export const ARCSEC_PER_RAD = 206264.806247;
@@ -53,6 +54,25 @@ export const SOLAR_SYSTEM_PLANETS = Object.freeze([
 
 export function getPlanetById(planetId) {
   return SOLAR_SYSTEM_PLANETS.find((p) => p.id === planetId) || SOLAR_SYSTEM_PLANETS[1];
+}
+
+/**
+ * Exact 1:1 astronomical proportions for Sun-Planet-Earth orbits.
+ * 1 AU ≈ 107.42 Sun diameters ≈ 11,740.5 Earth diameters; Sun/Earth ≈ 109.3x.
+ */
+export function computeSolarTrueScaleGeometry(orbitR1Au, planetId = 'earth') {
+  const planet = getPlanetById(planetId);
+  const earth = getPlanetById('earth');
+  const r1 = Math.max(0.01, Number(orbitR1Au) || 1);
+  return {
+    orbitR1Au: r1,
+    sunR: r1 * (SUN_RADIUS_KM / AU_KM),
+    earthR: r1 * (earth.radiusKm / AU_KM),
+    planetR: r1 * (planet.radiusKm / AU_KM),
+    sunDiametersPerAu: AU_KM / (2 * SUN_RADIUS_KM),
+    earthDiametersPerAu: AU_KM / (2 * earth.radiusKm),
+    sunToEarthRatio: SUN_RADIUS_KM / earth.radiusKm
+  };
 }
 
 export function clamp(v, lo, hi) {

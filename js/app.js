@@ -12,32 +12,32 @@ import {
   formatDayOfYearTh,
   formatHoursShort,
   applyTurntableDrag
-} from './core/physics-axial-time.js?v=2';
+} from './core/physics-axial-time.js?v=3';
 import {
   solvePlanetaryConfiguration,
   getConfigSnapOffsetDeg,
   advancePlanetaryConfigContinuous
-} from './core/physics-configurations.js?v=2';
-import { solveSynodicPeriod, solveSynodicAtDay } from './core/physics-synodic-retrograde.js?v=2';
-import { solveOrbitState, solveHohmannTransfer } from './core/physics-kepler.js?v=2';
+} from './core/physics-configurations.js?v=3';
+import { solveSynodicPeriod, solveSynodicAtDay } from './core/physics-synodic-retrograde.js?v=3';
+import { solveOrbitState, solveHohmannTransfer } from './core/physics-kepler.js?v=3';
 import {
   PM_BRIDGE_SCHEMA,
   QUICK_SCENARIOS,
   GLOSSARY_TERMS,
   getActiveParamSubview,
   computeDynamicMechanismSummary
-} from './core/scenarios.js?v=2';
+} from './core/scenarios.js?v=3';
 import {
   createInitialState,
   DEFAULT_STATE,
   LAB_MISSIONS,
   canUnlockMissionSolve,
   evaluateMission
-} from './core/missions.js?v=2';
-import { renderDiagram2D } from './render/diagram-2d.js?v=2';
-import { renderOrbit3D, setOrbit3DRedrawCallback, disposeOrbit3D, projectBodyHitTargets } from './render/diorama-orbit-3d.js?v=2';
-import { renderMiniChart } from './render/mini-chart.js?v=2';
-import { renderLiveCharts } from './render/charts.js?v=2';
+} from './core/missions.js?v=3';
+import { renderDiagram2D } from './render/diagram-2d.js?v=3';
+import { renderOrbit3D, setOrbit3DRedrawCallback, disposeOrbit3D, projectBodyHitTargets } from './render/diorama-orbit-3d.js?v=3';
+import { renderMiniChart } from './render/mini-chart.js?v=3';
+import { renderLiveCharts } from './render/charts.js?v=3';
 import { renderStaticMath, texToHtml } from '../share/math-core.js?v=10';
 import { parseSimBridgeParams } from '../share/sim-bridge.js?v=10';
 import { attachSharedLabControls, initPhysicsGoldenUx, syncCameraHintTip } from '../share/physics-lab-shell.js?v=10';
@@ -143,7 +143,10 @@ export function initPlanetaryMotionApp({ initAuroraSidebar, toggleColorMode }) {
     sidebarId: 'controlSidebar',
     popoverId: 'pmTermPopover',
     showAllId: 'chkShowAllParams',
-    chartsSheetBtnId: 'pmChartsSheetBtn'
+    chartsSheetBtnId: 'pmChartsSheetBtn',
+    onBeforeOpenSheet: () => {
+      if (quickBarOpen) setQuickBarOpen(false);
+    }
   });
 
   const canvas = document.getElementById('pmCanvas');
@@ -365,6 +368,7 @@ export function initPlanetaryMotionApp({ initAuroraSidebar, toggleColorMode }) {
     setVal('pm3AReadout', `S = ${synPer.synodicDays.toFixed(1)} วัน • P = ${synPer.siderealDays.toFixed(1)} วัน`);
     setIn('slSynDay3B', Math.round(Math.max(-180, Math.min(180, state.synodicDay))));
     setVal('slSynDay3BVal', `${Math.round(state.synodicDay) >= 0 ? '+' : ''}${Math.round(state.synodicDay)} วัน`);
+    setVal('lblSynDay3B', synPer.planet.type === 'inferior' ? 'วันเทียบร่วมทิศวงใน' : 'วันเทียบ Opposition');
     setVal('pm3BReadout', `สถานะ: ${synNow.isRetrograde ? 'กำลังถอยหลัง (Retrograde)' : 'เดินหน้า (Prograde)'} • dλ/dt = ${synNow.dLonDtDegPerDay.toFixed(2)}°/วัน`);
 
     // 4A/4B
@@ -398,14 +402,19 @@ export function initPlanetaryMotionApp({ initAuroraSidebar, toggleColorMode }) {
     setVal('pmMechBody', mech.body);
     if (mechBar) mechBar.hidden = !state.layers.showMechBar || state.activeMode === 'charts';
 
+    // Display button cue when 1:1 True Scale active
+    if (displayBtn) {
+      displayBtn.textContent = state.trueScale ? 'แสดงผล • 1:1' : 'แสดงผล';
+    }
+
     // Concise non-truncating dock status
     if (dockStatus) {
       if (sub === '1A') dockStatus.textContent = `${formatDayOfYearTh(state.dayOfYear)} • กลางวัน ${formatHoursShort(axial.dayHours)}`;
-      else if (sub === '1B') dockStatus.textContent = isPrec ? `ค.ศ. ${prec.calendarYear} • ${prec.nearestPoleStar.nameEn}` : 'ดาราคติ 23h 56m';
+      else if (sub === '1B') dockStatus.textContent = isPrec ? `ค.ศ. ${prec.calendarYear} • ${prec.nearestPoleStar.nameEn}` : 'ดาราคติ 23 ชม. 56 น.';
       else if (sub === '2A' || sub === '2B') dockStatus.textContent = `${cfg.planet.nameTh} • ε ${cfg.elongDeg.toFixed(1)}° ${cfg.elongSignedDeg >= 0 ? 'E' : 'W'}`;
       else if (sub === '3A' || sub === '3B') dockStatus.textContent = `${synNow.planet.nameTh} • S ${synPer.synodicDays.toFixed(0)} วัน`;
       else if (sub === '4A') dockStatus.textContent = `v ${o.speedKms.toFixed(1)} km/s • e ${o.e.toFixed(2)}`;
-      else dockStatus.textContent = `Δv ${hoh.dvTotalKms.toFixed(2)} • ${hoh.tTransDays.toFixed(0)} วัน`;
+      else dockStatus.textContent = `Δv ${hoh.dvTotalKms.toFixed(2)} km/s • ${hoh.tTransDays.toFixed(0)} วัน`;
     }
 
     // Highlight active preset chips
@@ -448,10 +457,16 @@ export function initPlanetaryMotionApp({ initAuroraSidebar, toggleColorMode }) {
           if (key === '2A' && !['mercury', 'venus'].includes(state.configPlanetId)) state.configPlanetId = 'venus';
           if (key === '2B' && ['mercury', 'venus'].includes(state.configPlanetId)) state.configPlanetId = 'mars';
         }
-        if (state.activeMode === 'mode3') state.mode3SubView = key;
+        if (state.activeMode === 'mode3') {
+          state.mode3SubView = key;
+          if (key === '3B' && Math.abs(state.synodicDay) > 160) {
+            state.synodicDay = Math.max(-150, Math.min(150, state.synodicDay));
+          }
+        }
         if (state.activeMode === 'mode4') state.mode4SubView = key;
         syncParamGroups();
         renderSubViewBar();
+        if (quickBarOpen) renderQuickBar();
         updateReadoutsAndHud();
         renderFrame();
       });
@@ -471,11 +486,17 @@ export function initPlanetaryMotionApp({ initAuroraSidebar, toggleColorMode }) {
   }
 
   function setMode(mode) {
+    stopDamp();
+    if (displayPop && !displayPop.hidden) {
+      displayPop.hidden = true;
+      displayBtn?.setAttribute('aria-expanded', 'false');
+    }
     state.activeMode = mode;
     const isCharts = mode === 'charts';
     document.body.classList.toggle('is-charts-mode', isCharts);
     if (panelStage) panelStage.hidden = isCharts;
-    if (panelCharts) panelCharts.hidden = !isCharts;
+    if (panelCharts) panelCharts.hidden = !isCharts && !state.splitActive;
+    if (isCharts && quickBarOpen) setQuickBarOpen(false);
     document.querySelectorAll('[data-mode]').forEach((btn) => {
       const active = btn.getAttribute('data-mode') === mode;
       btn.setAttribute('aria-selected', String(active));
@@ -485,8 +506,12 @@ export function initPlanetaryMotionApp({ initAuroraSidebar, toggleColorMode }) {
       if (state.mode2SubView === '2A' && !['mercury', 'venus'].includes(state.configPlanetId)) state.configPlanetId = 'venus';
       if (state.mode2SubView === '2B' && ['mercury', 'venus'].includes(state.configPlanetId)) state.configPlanetId = 'mars';
     }
+    if (mode === 'mode3' && state.mode3SubView === '3B' && Math.abs(state.synodicDay) > 160) {
+      state.synodicDay = 0;
+    }
     syncParamGroups();
     renderSubViewBar();
+    if (quickBarOpen) renderQuickBar();
     updateReadoutsAndHud();
     invalidateMetrics();
     renderFrame();
@@ -499,7 +524,7 @@ export function initPlanetaryMotionApp({ initAuroraSidebar, toggleColorMode }) {
     if (mList) {
       mList.innerHTML = LAB_MISSIONS.map((m) => {
         const done = completedMissions.has(m.id);
-        return `<button type="button" class="pl-scenario-item${done ? ' is-done' : ''}" data-mission-id="${m.id}"><strong>${done ? '✓ ' : ''}${m.titleTh}</strong><span>${m.goalTh}</span></button>`;
+        return `<button type="button" class="pl-mission-btn${done ? ' is-done' : ''}" data-mission-id="${m.id}"><strong>${done ? '✓ ' : ''}${m.titleTh}</strong><small>${m.goalTh}</small></button>`;
       }).join('');
       mList.querySelectorAll('[data-mission-id]').forEach((btn) => {
         btn.addEventListener('click', () => {
@@ -509,6 +534,11 @@ export function initPlanetaryMotionApp({ initAuroraSidebar, toggleColorMode }) {
           activeMissionId = id;
           missionAttempts = 0;
           missionHintViewed = false;
+          if (tipEl) tipEl.hidden = true;
+          if (window.innerWidth < 1100 && miniCard) {
+            miniCard.classList.add('is-collapsed');
+            syncMiniCollapseLabel();
+          }
           if (m.solvePatch?.activeMode) {
             state.activeMode = m.solvePatch.activeMode;
             ['mode1SubView', 'mode2SubView', 'mode3SubView', 'mode4SubView', 'mode1bKind'].forEach((k) => {
@@ -532,7 +562,7 @@ export function initPlanetaryMotionApp({ initAuroraSidebar, toggleColorMode }) {
     const sList = document.getElementById('pmScenarioList');
     if (sList) {
       sList.innerHTML = QUICK_SCENARIOS.map((sc) =>
-        `<button type="button" class="pl-scenario-item" data-scenario-id="${sc.id}"><strong>${sc.titleTh}</strong><span>${sc.descTh}</span></button>`
+        `<button type="button" class="pl-preset-btn" data-scenario-id="${sc.id}"><strong>${sc.titleTh}</strong><small>${sc.descTh}</small></button>`
       ).join('');
       sList.querySelectorAll('[data-scenario-id]').forEach((btn) => {
         btn.addEventListener('click', () => {
@@ -773,10 +803,27 @@ export function initPlanetaryMotionApp({ initAuroraSidebar, toggleColorMode }) {
     a?.addEventListener('change', () => sync(a.checked));
     b?.addEventListener('change', () => sync(b.checked));
   };
+  const setMechBarVisible = (val, { userToggled = false } = {}) => {
+    state.layers.showMechBar = Boolean(val);
+    const c1 = document.getElementById('chkShowMechBar');
+    const c2 = document.getElementById('popShowMechBar');
+    const tb = document.getElementById('pmMechToggleBtn');
+    if (c1) c1.checked = state.layers.showMechBar;
+    if (c2) c2.checked = state.layers.showMechBar;
+    if (tb) tb.setAttribute('aria-pressed', String(state.layers.showMechBar));
+    if (userToggled && mechBar) mechBar.classList.toggle('is-user-shown', state.layers.showMechBar);
+    updateReadoutsAndHud();
+  };
+
+  bindDualCheck('chkTrueScale', 'popTrueScale', (v) => {
+    state.trueScale = v;
+    if (!v && cam.zoom > 2.1) cam.zoom = 2.1;
+  });
   bindDualCheck('chkShowHz', 'popShowHz', (v) => { state.showHzBand = v; state.layers.showHzBand = v; });
   bindDualCheck('chkShowVectors', 'popShowVectors', (v) => { state.layers.showVectors = v; });
   bindDualCheck('chkShowLabels', 'popShowLabels', (v) => { state.layers.showLabels = v; });
-  bindDualCheck('chkShowMechBar', 'popShowMechBar', (v) => { state.layers.showMechBar = v; });
+  bindDualCheck('chkShowMechBar', 'popShowMechBar', (v) => { setMechBarVisible(v, { userToggled: true }); });
+  bindDualCheck('chkMobileInset', 'popMobileInset', (v) => { state.showMobileInset = v; });
 
   // Playback dock & buttons
   playBtn?.addEventListener('click', () => setPlaying(!state.playing));
@@ -786,13 +833,44 @@ export function initPlanetaryMotionApp({ initAuroraSidebar, toggleColorMode }) {
   });
   document.getElementById('pmResetBtn')?.addEventListener('click', () => {
     setPlaying(false);
-    Object.assign(state, createInitialState(), { activeMode: state.activeMode });
+    stopDamp();
+    const keepMode = state.activeMode;
+    const keepSub1 = state.mode1SubView;
+    const keepSub2 = state.mode2SubView;
+    const keepSub3 = state.mode3SubView;
+    const keepSub4 = state.mode4SubView;
+    const keepView = state.viewMode;
+    Object.assign(state, createInitialState(), {
+      activeMode: keepMode,
+      mode1SubView: keepSub1,
+      mode2SubView: keepSub2,
+      mode3SubView: keepSub3,
+      mode4SubView: keepSub4,
+      viewMode: keepView
+    });
+    if (speedBtn) speedBtn.textContent = `${SPEEDS[state.speedIdx]}×`;
     if (activeMissionId) clearMissionAssisted(LAB_KEY, activeMissionId);
+    ['chkTrueScale', 'popTrueScale', 'chkMobileInset', 'popMobileInset'].forEach((id) => {
+      const el = document.getElementById(id); if (el) el.checked = false;
+    });
+    ['chkShowHz', 'popShowHz', 'chkShowVectors', 'popShowVectors', 'chkShowLabels', 'popShowLabels', 'chkShowMechBar', 'popShowMechBar'].forEach((id) => {
+      const el = document.getElementById(id); if (el) el.checked = true;
+    });
+    if (state.splitActive) {
+      state.splitActive = false;
+      document.body.classList.remove('pl-split-active');
+      if (splitBtn) { splitBtn.setAttribute('aria-pressed', 'false'); splitBtn.textContent = 'ขยาย'; }
+      if (panelCharts) panelCharts.hidden = keepMode !== 'charts';
+    }
+    syncViewModeUi();
+    syncParamGroups();
+    renderSubViewBar();
+    if (quickBarOpen) renderQuickBar();
     updateReadoutsAndHud();
     renderFrame();
   });
-  document.getElementById('pmMechCloseBtn')?.addEventListener('click', () => { state.layers.showMechBar = false; updateReadoutsAndHud(); });
-  document.getElementById('pmMechToggleBtn')?.addEventListener('click', () => { state.layers.showMechBar = !state.layers.showMechBar; updateReadoutsAndHud(); });
+  document.getElementById('pmMechCloseBtn')?.addEventListener('click', () => setMechBarVisible(false, { userToggled: true }));
+  document.getElementById('pmMechToggleBtn')?.addEventListener('click', () => setMechBarVisible(!state.layers.showMechBar, { userToggled: true }));
   document.getElementById('pmMissionHudCloseBtn')?.addEventListener('click', () => {
     activeMissionId = null;
     const h = document.getElementById('pmMissionHud'); if (h) h.hidden = true;
@@ -817,20 +895,41 @@ export function initPlanetaryMotionApp({ initAuroraSidebar, toggleColorMode }) {
   document.getElementById('pmMiniCollapseBtn')?.addEventListener('click', () => {
     miniUserToggled = true;
     miniCard?.classList.toggle('is-collapsed');
+    if (window.innerWidth < 1100 && !miniCard?.classList.contains('is-collapsed') && quickBarOpen) {
+      setQuickBarOpen(false);
+    }
     syncMiniCollapseLabel();
   });
-  splitBtn?.addEventListener('click', () => {
-    state.splitActive = !state.splitActive;
+  const setSplitActive = (on) => {
+    const canSplit = window.innerWidth >= 1100;
+    state.splitActive = Boolean(on && canSplit);
     document.body.classList.toggle('pl-split-active', state.splitActive);
-    splitBtn.setAttribute('aria-pressed', String(state.splitActive));
-    splitBtn.textContent = state.splitActive ? 'ปิดคู่' : 'ขยาย';
+    if (splitBtn) {
+      splitBtn.setAttribute('aria-pressed', String(state.splitActive));
+      splitBtn.textContent = state.splitActive ? 'ปิดคู่' : 'ขยาย';
+    }
+    if (state.splitActive) {
+      const sb = document.getElementById('controlSidebar');
+      const sbBtn = document.getElementById('ggSidebarToggleBtn');
+      if (sb?.classList.contains('is-open')) {
+        sb.classList.remove('is-open');
+        document.body.classList.remove('gg-sidebar-open');
+        sbBtn?.setAttribute('aria-expanded', 'false');
+      }
+    }
     if (panelCharts) panelCharts.hidden = !state.splitActive && state.activeMode !== 'charts';
     if (panelStage) panelStage.hidden = state.activeMode === 'charts' && !state.splitActive;
     invalidateMetrics();
     resizeCanvas();
     renderFrame();
     if (state.splitActive) renderLiveCharts(state, isDarkMode());
+  };
+  splitBtn?.addEventListener('click', () => setSplitActive(!state.splitActive));
+  const splitMq = window.matchMedia?.('(min-width: 1100px)');
+  splitMq?.addEventListener?.('change', (ev) => {
+    if (!ev.matches && state.splitActive) setSplitActive(false);
   });
+
   displayBtn?.addEventListener('click', () => {
     const open = displayPop.hidden;
     displayPop.hidden = !open;
@@ -839,6 +938,21 @@ export function initPlanetaryMotionApp({ initAuroraSidebar, toggleColorMode }) {
   document.getElementById('pmDisplayCloseBtn')?.addEventListener('click', () => {
     displayPop.hidden = true;
     displayBtn?.setAttribute('aria-expanded', 'false');
+  });
+  document.addEventListener('pointerdown', (e) => {
+    if (!displayPop || displayPop.hidden) return;
+    if (displayPop.contains(e.target) || displayBtn?.contains(e.target)) return;
+    displayPop.hidden = true;
+    displayBtn?.setAttribute('aria-expanded', 'false');
+  });
+  document.addEventListener('keydown', (e) => {
+    if (e.key !== 'Escape') return;
+    if (displayPop && !displayPop.hidden) {
+      displayPop.hidden = true;
+      displayBtn?.setAttribute('aria-expanded', 'false');
+      return;
+    }
+    if (state.splitActive) setSplitActive(false);
   });
   document.getElementById('openGuideBtn')?.addEventListener('click', () => document.getElementById('guideDialog')?.showModal?.());
   document.getElementById('closeGuideBtn')?.addEventListener('click', () => document.getElementById('guideDialog')?.close?.());
@@ -855,15 +969,83 @@ export function initPlanetaryMotionApp({ initAuroraSidebar, toggleColorMode }) {
     b.addEventListener('click', () => { cam.yawDeg = 28; cam.pitchDeg = 32; cam.zoom = 1.0; renderFrame(); });
   });
 
-  // Quick bar toggle (mobile)
-  quickToggleBtn?.addEventListener('click', () => {
-    quickBarOpen = !quickBarOpen;
-    if (quickWrap) quickWrap.hidden = !quickBarOpen;
-    if (quickBar && quickBarOpen) {
-      quickBar.innerHTML = `<span style="font-size:0.78rem;">ปรับตัวแปรได้ในปุ่มตั้งค่าด้านบนซ้าย</span>`;
+  // Tab-Aware Quick Controls (#pmQuickBar) for mobile & split screens
+  function renderQuickBar() {
+    if (!quickBar) return;
+    const sub = getActiveParamSubview(state);
+    let html = '';
+    if (sub === '1A') {
+      html = `
+        <div class="pl-quick-item"><label for="qbDay">วันในปี <strong>${formatDayOfYearTh(state.dayOfYear)}</strong></label><input type="range" id="qbDay" min="1" max="365" step="1" value="${Math.round(state.dayOfYear)}"></div>
+        <div class="pl-quick-item"><label for="qbLat">ละติจูด <strong>${state.latDeg >= 0 ? `${state.latDeg}°N` : `${Math.abs(state.latDeg)}°S`}</strong></label><input type="range" id="qbLat" min="-90" max="90" step="1" value="${state.latDeg}"></div>`;
+    } else if (sub === '1B') {
+      const isPrec = state.mode1bKind === 'precession';
+      html = isPrec
+        ? `<div class="pl-quick-item"><label for="qbPrec">ปี <strong>${state.precessionYears >= 0 ? '+' : ''}${state.precessionYears}</strong></label><input type="range" id="qbPrec" min="-13000" max="26000" step="200" value="${state.precessionYears}"></div>`
+        : `<div class="pl-quick-item"><label for="qbSol">รอบวัน <strong>${Math.round(state.solarDayFrac * 100)}%</strong></label><input type="range" id="qbSol" min="0" max="1" step="0.01" value="${state.solarDayFrac}"></div>`;
+    } else if (sub === '2A' || sub === '2B') {
+      const opts = sub === '2A'
+        ? [['mercury', 'พุธ'], ['venus', 'ศุกร์']]
+        : [['mars', 'อังคาร'], ['jupiter', 'พฤหัสฯ'], ['saturn', 'เสาร์']];
+      html = `<div class="pl-quick-chips">${opts.map(([id, lbl]) => `<button type="button" class="pl-seg-btn${state.configPlanetId === id ? ' is-active' : ''}" data-qb-cfg="${id}">${lbl}</button>`).join('')}</div>
+        <div class="pl-quick-item"><label for="qbOff">เฟส <strong>${Math.round(state.configPhaseOffsetDeg)}°</strong></label><input type="range" id="qbOff" min="-180" max="180" step="1" value="${Math.round(state.configPhaseOffsetDeg)}"></div>`;
+    } else if (sub === '3A' || sub === '3B') {
+      const minD = sub === '3B' ? -180 : -200;
+      const maxD = sub === '3B' ? 180 : 850;
+      html = `<div class="pl-quick-item"><label for="qbSyn">วัน <strong>${Math.round(state.synodicDay)}</strong></label><input type="range" id="qbSyn" min="${minD}" max="${maxD}" step="1" value="${Math.max(minD, Math.min(maxD, Math.round(state.synodicDay)))}"></div>`;
+    } else if (sub === '4A') {
+      html = `
+        <div class="pl-quick-item"><label for="qbEcc">ความรี e <strong>${state.orbitEcc.toFixed(2)}</strong></label><input type="range" id="qbEcc" min="0" max="0.82" step="0.01" value="${state.orbitEcc}"></div>
+        <div class="pl-quick-item"><label for="qbA">กึ่งแกนเอก a <strong>${state.orbitAAu.toFixed(2)} AU</strong></label><input type="range" id="qbA" min="0.4" max="5.5" step="0.05" value="${state.orbitAAu}"></div>`;
+    } else {
+      html = `
+        <div class="pl-quick-chips">${[['venus', 'ศุกร์'], ['mars', 'อังคาร'], ['jupiter', 'พฤหัสฯ']].map(([id, lbl]) => `<button type="button" class="pl-seg-btn${state.hohmannTargetId === id ? ' is-active' : ''}" data-qb-hoh="${id}">${lbl}</button>`).join('')}</div>
+        <div class="pl-quick-item"><label for="qbHoh">เดินทาง <strong>${Math.round(state.hohmannProgress * 100)}%</strong></label><input type="range" id="qbHoh" min="0" max="100" step="1" value="${Math.round(state.hohmannProgress * 100)}"></div>`;
     }
-    quickToggleBtn.setAttribute('aria-expanded', String(quickBarOpen));
-  });
+    html += `<button type="button" class="pl-quick-sheet-btn" id="qbAllBtn">ปรับค่าทั้งหมด</button>`;
+    quickBar.innerHTML = html;
+
+    const bindQb = (id, fn) => document.getElementById(id)?.addEventListener('input', (e) => { fn(Number(e.target.value)); noteAttempt(); updateReadoutsAndHud(); renderFrame(); });
+    bindQb('qbDay', (v) => { state.dayOfYear = v; });
+    bindQb('qbLat', (v) => { state.latDeg = v; });
+    bindQb('qbPrec', (v) => { state.precessionYears = v; });
+    bindQb('qbSol', (v) => { state.solarDayFrac = v; });
+    bindQb('qbOff', (v) => { state.configPhaseOffsetDeg = v; });
+    bindQb('qbSyn', (v) => { state.synodicDay = v; });
+    bindQb('qbEcc', (v) => { state.orbitEcc = v; });
+    bindQb('qbA', (v) => { state.orbitAAu = v; });
+    bindQb('qbHoh', (v) => { state.hohmannProgress = v / 100; state.hohmannElapsedDays = null; });
+    quickBar.querySelectorAll('[data-qb-cfg]').forEach((b) => b.addEventListener('click', () => {
+      state.configPlanetId = b.getAttribute('data-qb-cfg'); noteAttempt(); renderQuickBar(); updateReadoutsAndHud(); renderFrame();
+    }));
+    quickBar.querySelectorAll('[data-qb-hoh]').forEach((b) => b.addEventListener('click', () => {
+      state.hohmannTargetId = b.getAttribute('data-qb-hoh'); state.hohmannElapsedDays = null; noteAttempt(); renderQuickBar(); updateReadoutsAndHud(); renderFrame();
+    }));
+    document.getElementById('qbAllBtn')?.addEventListener('click', () => {
+      setQuickBarOpen(false);
+      goldenUx.openBottomSheet?.();
+    });
+  }
+
+  function setQuickBarOpen(show) {
+    quickBarOpen = Boolean(show);
+    if (quickWrap) quickWrap.hidden = !quickBarOpen;
+    panelStage?.classList.toggle('pl-quick-open', quickBarOpen);
+    quickToggleBtn?.setAttribute('aria-expanded', String(quickBarOpen));
+    if (miniCard) {
+      if (window.innerWidth < 1100 && quickBarOpen) {
+        miniCard.hidden = true;
+      } else {
+        miniCard.hidden = false;
+        syncMiniCollapseLabel();
+      }
+    }
+    if (quickBarOpen) renderQuickBar();
+    invalidateMetrics();
+    renderFrame();
+  }
+
+  quickToggleBtn?.addEventListener('click', () => setQuickBarOpen(!quickBarOpen));
 
   // Natural 1:1 turntable 3D drag + ~160ms micro-damping settle + direct planet orbit drag
   let dragging = false;
@@ -939,10 +1121,11 @@ export function initPlanetaryMotionApp({ initAuroraSidebar, toggleColorMode }) {
       renderFrame();
     }
   });
+  const reducedMotion = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
   const endDrag = () => {
     if (!dragging) return;
     dragging = false;
-    if (dragMode === 'orbit' && (Math.abs(velYaw) > 0.25 || Math.abs(velPitch) > 0.25)) {
+    if (!reducedMotion && dragMode === 'orbit' && (Math.abs(velYaw) > 0.25 || Math.abs(velPitch) > 0.25)) {
       dampLastMs = 0;
       dampRafId = requestAnimationFrame(stepDamp);
     }
@@ -953,9 +1136,42 @@ export function initPlanetaryMotionApp({ initAuroraSidebar, toggleColorMode }) {
   canvas?.addEventListener('wheel', (e) => {
     if (state.viewMode === 'diagram' || webglFellBack) return;
     e.preventDefault();
-    cam.zoom = Math.max(0.55, Math.min(2.1, cam.zoom * (e.deltaY > 0 ? 0.92 : 1.08)));
+    const maxZ = state.trueScale ? 8.0 : 2.1;
+    cam.zoom = Math.max(0.55, Math.min(maxZ, cam.zoom * (e.deltaY > 0 ? 0.92 : 1.08)));
     renderFrame();
   }, { passive: false });
+  document.addEventListener('visibilitychange', () => { if (document.hidden) stopDamp(); });
+
+  // ResizeObserver on .pl-canvas-wrap (fixes canvas stretching when toggling desktop sidebar)
+  const canvasWrap = canvas?.parentElement;
+  if (typeof ResizeObserver !== 'undefined' && canvasWrap) {
+    let roRaf = 0;
+    const ro = new ResizeObserver(() => {
+      if (roRaf) return;
+      roRaf = requestAnimationFrame(() => {
+        roRaf = 0;
+        invalidateMetrics();
+        resizeCanvas();
+        renderFrame();
+      });
+    });
+    ro.observe(canvasWrap);
+  }
+  const stageTopEl = document.querySelector('.pl-stage-top');
+  if (typeof ResizeObserver !== 'undefined' && stageTopEl && panelStage) {
+    const updateTopH = () => {
+      panelStage.style.setProperty('--pm-stage-top-h', `${Math.ceil(stageTopEl.offsetHeight + 8)}px`);
+    };
+    updateTopH();
+    new ResizeObserver(updateTopH).observe(stageTopEl);
+  }
+  // External theme sync observer
+  if (typeof MutationObserver !== 'undefined') {
+    new MutationObserver(() => {
+      syncThemeMeta();
+      renderFrame();
+    }).observe(document.documentElement, { attributes: true, attributeFilter: ['class', 'data-color-mode'] });
+  }
 
   // Attach shared bridge, PNG export, resize & SW lifecycle
   setOrbit3DRedrawCallback(() => renderFrame());
@@ -975,7 +1191,7 @@ export function initPlanetaryMotionApp({ initAuroraSidebar, toggleColorMode }) {
     invalidateMetrics,
     onResize: () => { syncMiniCollapseForViewport(); resizeCanvas(); renderFrame(); },
     syncThemeMetaFn: syncThemeMeta,
-    dispose3D: () => disposeOrbit3D()
+    dispose3D: () => { stopDamp(); disposeOrbit3D(); }
   });
 
   // One-shot Thai font canvas redraw
@@ -992,8 +1208,4 @@ export function initPlanetaryMotionApp({ initAuroraSidebar, toggleColorMode }) {
   renderMissionsAndScenarios();
   syncViewModeUi();
   setMode(state.activeMode);
-
-  if ('serviceWorker' in navigator && !isEmbed) {
-    navigator.serviceWorker.register('./sw.js').catch(() => {});
-  }
 }

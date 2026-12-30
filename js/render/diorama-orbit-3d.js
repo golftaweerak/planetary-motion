@@ -20,13 +20,13 @@ import {
   onWebGLContextChange,
   registerDprSettleCallback,
   projectWorldPt
-} from '../../share/realworld/diorama-core.js?v=11';
+} from '../../share/realworld/diorama-core.js?v=12';
 import {
   loadWorldGeoData,
   bakePhysicalEarthTextures,
   bakePhysicalEarthTexturesAsync
-} from '../../share/realworld/cartography-engine.js?v=11';
-import { setAstroHiResCallback } from '../../share/realworld/astro-bodies-3d.js?v=11';
+} from '../../share/realworld/cartography-engine.js?v=12';
+import { setAstroHiResCallback } from '../../share/realworld/astro-bodies-3d.js?v=12';
 import {
   solveAxialSeasons,
   solveAxialPrecession,
@@ -35,36 +35,36 @@ import {
   POLE_STARS,
   SEASON_MARKS,
   DEG2RAD
-} from '../core/physics-axial-time.js?v=8';
+} from '../core/physics-axial-time.js?v=9';
 import {
   SOLAR_HZ_BOUNDS,
   solvePlanetaryConfiguration,
   computeSolarTrueScaleGeometry,
   computeSchematicBodyRadii
-} from '../core/physics-configurations.js?v=8';
+} from '../core/physics-configurations.js?v=9';
 import {
   computeRetrogradeTrack,
   solveSynodicAtDay
-} from '../core/physics-synodic-retrograde.js?v=8';
+} from '../core/physics-synodic-retrograde.js?v=9';
 import {
   solveOrbitState,
   computeEqualAreaSectors,
   solveHohmannTransfer
-} from '../core/physics-kepler.js?v=8';
+} from '../core/physics-kepler.js?v=9';
 import {
   drawCleanLabel,
   getCleanLabelColors,
   labelCollisionGuard,
   measureCleanLabel
-} from '../../share/canvas-labels.js?v=11';
-import { drawHorizonSkyMiniDome, drawEclipticZodiacBand } from '../../share/ecliptic-sky-mini.js?v=11';
+} from '../../share/canvas-labels.js?v=12';
+import { drawHorizonSkyMiniDome, drawEclipticZodiacBand } from '../../share/ecliptic-sky-mini.js?v=12';
 import {
   drawBackdrop,
   drawTelescopicPhaseInset,
   filterLabelsOutsideRects,
   resetPmOverlayRects,
   recordPmOverlayRect
-} from './diagram-2d.js?v=8';
+} from './diagram-2d.js?v=9';
 
 export const SLIM_VECTOR_SPEC = Object.freeze({
   shaftRadius: 0.016,

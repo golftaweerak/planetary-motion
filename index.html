@@ -10,9 +10,9 @@
   <title>วงโคจรดาวเคราะห์ ฤดูกาล และระบบเวลา — Planetary Motion Lab</title>
   <link rel="manifest" href="./manifest.webmanifest">
   <link rel="icon" type="image/svg+xml" href="./assets/icon.svg">
-  <link rel="stylesheet" href="./share/aurora-shell.css?v=11">
-  <link rel="stylesheet" href="./share/physics-lab-shell.css?v=11">
-  <link rel="stylesheet" href="./styles/main.css?v=8">
+  <link rel="stylesheet" href="./share/aurora-shell.css?v=12">
+  <link rel="stylesheet" href="./share/physics-lab-shell.css?v=12">
+  <link rel="stylesheet" href="./styles/main.css?v=9">
 </head>
 
 <body class="pl-stage-view">
@@ -415,20 +415,20 @@
   </aside>
 
   <main class="gg-workspace-main">
-    <section id="panelStage" class="pl-stage-panel" aria-label="พื้นที่จำลองวงโคจรดาวเคราะห์ 3 มิติ">
+    <section id="panelStage" class="pl-stage-panel" aria-label="พื้นที่จำลองวงโคจรดาวเคราะห์">
       <div class="pl-canvas-wrap">
-        <canvas id="pmCanvas" class="pl-canvas" tabindex="0" aria-label="ภาพจำลองวงโคจรดาวเคราะห์ 3 มิติ"></canvas>
+        <canvas id="pmCanvas" class="pl-canvas" tabindex="0" aria-label="ภาพจำลองวงโคจรดาวเคราะห์"></canvas>
       </div>
 
       <div class="pl-stage-top">
         <div class="pl-toolbar-pill pl-subview-bar" id="pmSubViewBar" role="group" aria-label="มุมมองย่อย"></div>
         <div class="pl-toolbar-pill pl-view-pill" role="group" aria-label="รูปแบบการแสดงภาพ">
-          <button type="button" class="pl-chip-btn is-active" id="pmView3dBtn" data-view-mode="3d" aria-pressed="true">3 มิติ</button>
+          <button type="button" class="pl-chip-btn is-active" id="pmView3dBtn" data-view-mode="3d" aria-pressed="true">จำลอง</button>
           <button type="button" class="pl-chip-btn" id="pmViewDiagramBtn" data-view-mode="diagram" aria-pressed="false">Diagram 2 มิติ</button>
           <button type="button" class="pl-chip-btn" id="pmViewCompareBtn" data-view-mode="compare" aria-pressed="false">จอคู่ 50:50</button>
           <span class="pl-sep" aria-hidden="true"></span>
           <button type="button" class="pl-chip-btn" id="pmFollowEarthBtn" data-webgl-only aria-pressed="false" title="สลับมุมมองวงโคจรหรือซูมเกาะติดโลก">เกาะติดโลก</button>
-          <button type="button" class="pl-chip-btn" id="pmResetCamBtn" data-webgl-only title="รีเซ็ตมุมกล้อง 3 มิติ">รีเซ็ตกล้อง</button>
+          <button type="button" class="pl-chip-btn" id="pmResetCamBtn" data-webgl-only title="รีเซ็ตมุมกล้อง">รีเซ็ตกล้อง</button>
           <button type="button" class="pl-chip-btn" id="pmDisplayBtn" aria-expanded="false" aria-controls="pmDisplayPopover">แสดงผล</button>
         </div>
         <a class="pl-embed-open-btn" id="pmEmbedOpenBtn" target="_blank" rel="noopener">เปิดเต็มจอ</a>
@@ -471,7 +471,7 @@
       </aside>
 
       <div class="pl-first-tip" id="pmFirstTimeTip" hidden>
-        <span>ลากหมุนมุมกล้อง 3 มิติ • กดเล่นเพื่อดูการโคจร</span>
+        <span>ลากหมุนมุมกล้อง • กดเล่นเพื่อดูการโคจร</span>
         <button type="button" class="pl-tip-close" id="pmTipCloseBtn" aria-label="ปิดคำแนะนำ">&times;</button>
       </div>
 
@@ -604,8 +604,8 @@
   </div>
 
   <script type="module">
-    import { initAuroraSidebar, toggleColorMode } from './share/aurora-sidebar.js?v=11';
-    import { initPlanetaryMotionApp } from './js/app.js?v=8';
+    import { initAuroraSidebar, toggleColorMode } from './share/aurora-sidebar.js?v=12';
+    import { initPlanetaryMotionApp } from './js/app.js?v=9';
     initPlanetaryMotionApp({ initAuroraSidebar, toggleColorMode });
   </script>
 </body>

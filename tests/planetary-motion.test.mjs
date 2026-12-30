@@ -372,14 +372,14 @@ test('Engine v3.6 & SW Gate 19 invariants', () => {
   assert.ok(d3.includes('shaftRadius: 0.016'));
 
   const sw = fs.readFileSync(path.join(LAB_ROOT, 'sw.js'), 'utf8');
-  assert.ok(sw.includes("CACHE_NAME = 'planetary-motion-v7'"));
+  assert.ok(sw.includes("CACHE_NAME = 'planetary-motion-v8'"));
   assert.ok(sw.includes('skipWaiting()') && sw.includes('clients.claim()'));
   assert.ok(sw.includes("mode === 'navigate'") && sw.includes("cache: 'no-cache'"));
   assert.ok(sw.includes('ecliptic-sky-mini.js'));
 
   const html = fs.readFileSync(path.join(LAB_ROOT, 'index.html'), 'utf8');
-  assert.ok(html.includes('./styles/main.css?v=7'));
-  assert.ok(html.includes('./js/app.js?v=7'));
+  assert.ok(html.includes('./styles/main.css?v=8'));
+  assert.ok(html.includes('./js/app.js?v=8'));
   assert.ok(html.includes('data-webgl-only'));
   assert.ok(html.includes('id="pmDayNightBar"'));
 });
@@ -569,8 +569,13 @@ test('v4: Deduplicated camera reset, zero backdrop-filter over WebGL, transparen
   assert.equal(/id="btnResetCam[1-4]/.test(html), false, 'Duplicate inline btnResetCam* buttons must be removed');
   assert.ok(html.includes('id="pmResetCamBtn"') && html.includes('id="pmFollowEarthBtn"'));
   const css = fs.readFileSync(path.join(LAB_ROOT, 'styles', 'main.css'), 'utf8');
-  assert.ok(css.includes('backdrop-filter: none !important;'));
-  assert.ok(css.includes('background: transparent !important;'));
+  const shareDir = fs.existsSync(path.resolve(LAB_ROOT, '../../share'))
+    ? path.resolve(LAB_ROOT, '../../share')
+    : path.resolve(LAB_ROOT, './share');
+  const sharedCss = fs.readFileSync(path.join(shareDir, 'physics-lab-shell.css'), 'utf8');
+  const auroraCss = fs.readFileSync(path.join(shareDir, 'aurora-shell.css'), 'utf8');
+  assert.ok(sharedCss.includes('backdrop-filter: none !important;') || css.includes('backdrop-filter: none !important;'));
+  assert.ok(auroraCss.includes('background: transparent !important;') || css.includes('background: transparent !important;'));
 });
 
 test('v5: Sidebar matches planisphere Aurora glass capsule, gear icon, and dashed glossary chips', () => {
@@ -579,16 +584,22 @@ test('v5: Sidebar matches planisphere Aurora glass capsule, gear icon, and dashe
   const tabsIdx = html.indexOf('class="pl-sb-tabs"');
   const bodyIdx = html.indexOf('class="gg-sidebar-body"');
   assert.ok(tabsIdx > 0 && bodyIdx > 0 && tabsIdx < bodyIdx, '.pl-sb-tabs must sit above .gg-sidebar-body');
-  const css = fs.readFileSync(path.join(LAB_ROOT, 'styles', 'main.css'), 'utf8');
-  assert.ok(css.includes('.pl-sb-tab.is-active::after'), 'Active tab must render glowing 5px dot');
-  assert.ok(css.includes('border-bottom: 1.5px dashed #38bdf8'), 'Glossary chip must use dashed Ocean bottom border');
-  assert.ok(css.includes('background: transparent !important;'), 'Sidebar header on desktop must stay translucent');
+  const shareDir = fs.existsSync(path.resolve(LAB_ROOT, '../../share'))
+    ? path.resolve(LAB_ROOT, '../../share')
+    : path.resolve(LAB_ROOT, './share');
+  const sharedCss = fs.readFileSync(path.join(shareDir, 'physics-lab-shell.css'), 'utf8');
+  assert.ok(sharedCss.includes('.pl-sb-tab.is-active::after'), 'Active tab must render glowing 5px dot');
+  assert.ok(sharedCss.includes('border-bottom: 1.5px dashed var(--aurora-accent)'), 'Glossary chip must use category-aware dashed bottom border');
+  assert.ok(sharedCss.includes('background: transparent !important;'), 'Sidebar header on desktop must stay translucent');
 });
 
 test('v6: #pmQuickBar labels use compact harmonized typography (0.76rem)', () => {
-  const css = fs.readFileSync(path.join(LAB_ROOT, 'styles', 'main.css'), 'utf8');
-  const block = css.match(/#pmQuickBar\s+\.pl-quick-item\s+label\s*\{[^}]*\}/);
-  assert.ok(block, 'Missing #pmQuickBar .pl-quick-item label rule');
+  const shareDir = fs.existsSync(path.resolve(LAB_ROOT, '../../share'))
+    ? path.resolve(LAB_ROOT, '../../share')
+    : path.resolve(LAB_ROOT, './share');
+  const sharedCss = fs.readFileSync(path.join(shareDir, 'physics-lab-shell.css'), 'utf8');
+  const block = sharedCss.match(/\.pl-quick-bar\s+\.pl-quick-item\s+label\s*\{[^}]*\}/);
+  assert.ok(block, 'Missing .pl-quick-bar .pl-quick-item label rule');
   assert.ok(block[0].includes('font-size: 0.76rem;'), 'Quick-bar label must stay at 0.76rem');
 });
 

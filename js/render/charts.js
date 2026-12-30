@@ -3,11 +3,11 @@
  * Uses share/physics-charts-core.js with numeric ticks, >=10% headroom & live state dots.
  */
 
-import { prepChartCanvas, getChartPalette, drawChartFrame, drawSeriesCurve } from '../../share/physics-charts-core.js?v=10';
-import { solveAxialSeasons } from '../core/physics-axial-time.js?v=7';
-import { SOLAR_SYSTEM_PLANETS, solvePlanetaryConfiguration } from '../core/physics-configurations.js?v=7';
-import { computeRetrogradeTrack, solveSynodicPeriod } from '../core/physics-synodic-retrograde.js?v=7';
-import { solveOrbitState } from '../core/physics-kepler.js?v=7';
+import { prepChartCanvas, getChartPalette, drawChartFrame, drawSeriesCurve } from '../../share/physics-charts-core.js?v=11';
+import { solveAxialSeasons } from '../core/physics-axial-time.js?v=8';
+import { SOLAR_SYSTEM_PLANETS, solvePlanetaryConfiguration } from '../core/physics-configurations.js?v=8';
+import { computeRetrogradeTrack, solveSynodicPeriod } from '../core/physics-synodic-retrograde.js?v=8';
+import { solveOrbitState } from '../core/physics-kepler.js?v=8';
 
 const THAI_FONT = "'Sarabun', 'Kanit', 'Noto Sans Thai', sans-serif";
 

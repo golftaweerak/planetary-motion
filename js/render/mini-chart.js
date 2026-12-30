@@ -3,11 +3,11 @@
  * Exact dayOfYear X-axis sync (1 ม.ค.=1, 21 มิ.ย.=172, 31 ธ.ค.=365) & Thai axis units.
  */
 
-import { prepChartCanvas, getChartPalette, drawChartFrame, drawSeriesCurve } from '../../share/physics-charts-core.js?v=10';
-import { solveAxialSeasons, solveEquationOfTime } from '../core/physics-axial-time.js?v=7';
-import { solvePlanetaryConfiguration } from '../core/physics-configurations.js?v=7';
-import { computeRetrogradeTrack } from '../core/physics-synodic-retrograde.js?v=7';
-import { solveOrbitState, solveHohmannTransfer } from '../core/physics-kepler.js?v=7';
+import { prepChartCanvas, getChartPalette, drawChartFrame, drawSeriesCurve } from '../../share/physics-charts-core.js?v=11';
+import { solveAxialSeasons, solveEquationOfTime } from '../core/physics-axial-time.js?v=8';
+import { solvePlanetaryConfiguration } from '../core/physics-configurations.js?v=8';
+import { computeRetrogradeTrack } from '../core/physics-synodic-retrograde.js?v=8';
+import { solveOrbitState, solveHohmannTransfer } from '../core/physics-kepler.js?v=8';
 
 /**
  * Pure data builder exported for unit tests (exact axis & marker alignment).

@@ -12,36 +12,36 @@ import {
   formatDayOfYearTh,
   formatHoursShort,
   applyTurntableDrag
-} from './core/physics-axial-time.js?v=7';
+} from './core/physics-axial-time.js?v=8';
 import {
   solvePlanetaryConfiguration,
   getConfigSnapOffsetDeg,
   advancePlanetaryConfigContinuous
-} from './core/physics-configurations.js?v=7';
-import { solveSynodicPeriod, solveSynodicAtDay } from './core/physics-synodic-retrograde.js?v=7';
-import { solveOrbitState, solveHohmannTransfer } from './core/physics-kepler.js?v=7';
+} from './core/physics-configurations.js?v=8';
+import { solveSynodicPeriod, solveSynodicAtDay } from './core/physics-synodic-retrograde.js?v=8';
+import { solveOrbitState, solveHohmannTransfer } from './core/physics-kepler.js?v=8';
 import {
   PM_BRIDGE_SCHEMA,
   QUICK_SCENARIOS,
   GLOSSARY_TERMS,
   getActiveParamSubview,
   computeDynamicMechanismSummary
-} from './core/scenarios.js?v=7';
+} from './core/scenarios.js?v=8';
 import {
   createInitialState,
   DEFAULT_STATE,
   LAB_MISSIONS,
   canUnlockMissionSolve,
   evaluateMission
-} from './core/missions.js?v=7';
-import { renderDiagram2D } from './render/diagram-2d.js?v=7';
-import { renderOrbit3D, setOrbit3DRedrawCallback, disposeOrbit3D, projectBodyHitTargets } from './render/diorama-orbit-3d.js?v=7';
-import { renderMiniChart } from './render/mini-chart.js?v=7';
-import { renderLiveCharts } from './render/charts.js?v=7';
-import { renderStaticMath, texToHtml } from '../share/math-core.js?v=10';
-import { parseSimBridgeParams } from '../share/sim-bridge.js?v=10';
-import { attachSharedLabControls, initPhysicsGoldenUx, syncCameraHintTip } from '../share/physics-lab-shell.js?v=10';
-import { applyExternalThemeSync } from '../share/aurora-sidebar.js?v=10';
+} from './core/missions.js?v=8';
+import { renderDiagram2D } from './render/diagram-2d.js?v=8';
+import { renderOrbit3D, setOrbit3DRedrawCallback, disposeOrbit3D, projectBodyHitTargets } from './render/diorama-orbit-3d.js?v=8';
+import { renderMiniChart } from './render/mini-chart.js?v=8';
+import { renderLiveCharts } from './render/charts.js?v=8';
+import { renderStaticMath, texToHtml } from '../share/math-core.js?v=11';
+import { parseSimBridgeParams } from '../share/sim-bridge.js?v=11';
+import { attachSharedLabControls, initPhysicsGoldenUx, syncCameraHintTip } from '../share/physics-lab-shell.js?v=11';
+import { applyExternalThemeSync } from '../share/aurora-sidebar.js?v=11';
 import {
   registerLabMissions,
   recordMissionComplete,
@@ -50,7 +50,7 @@ import {
   isMissionAssisted,
   recordSimInteract,
   bindSimInteractListeners
-} from '../share/sim-gamification.js?v=10';
+} from '../share/sim-gamification.js?v=11';
 
 const LAB_KEY = 'planetary-motion';
 const STANDALONE_URL = 'https://golftaweerak.github.io/planetary-motion/';

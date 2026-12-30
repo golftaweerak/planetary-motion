@@ -3,11 +3,11 @@
  * Uses share/physics-charts-core.js with numeric ticks, >=10% headroom & live state dots.
  */
 
-import { prepChartCanvas, getChartPalette, drawChartFrame, drawSeriesCurve } from '../../share/physics-charts-core.js?v=12';
-import { solveAxialSeasons } from '../core/physics-axial-time.js?v=9';
-import { SOLAR_SYSTEM_PLANETS, solvePlanetaryConfiguration } from '../core/physics-configurations.js?v=9';
-import { computeRetrogradeTrack, solveSynodicPeriod } from '../core/physics-synodic-retrograde.js?v=9';
-import { solveOrbitState } from '../core/physics-kepler.js?v=9';
+import { prepChartCanvas, getChartPalette, drawChartFrame, drawSeriesCurve } from '../../share/physics-charts-core.js?v=13';
+import { solveAxialSeasons } from '../core/physics-axial-time.js?v=10';
+import { SOLAR_SYSTEM_PLANETS, solvePlanetaryConfiguration } from '../core/physics-configurations.js?v=10';
+import { computeRetrogradeTrack, solveSynodicPeriod } from '../core/physics-synodic-retrograde.js?v=10';
+import { solveOrbitState } from '../core/physics-kepler.js?v=10';
 
 const THAI_FONT = "'Sarabun', 'Kanit', 'Noto Sans Thai', sans-serif";
 
@@ -134,10 +134,16 @@ export function renderLiveCharts(state, isDark = true) {
     const proPts = track.points.map((pt) => ({ x: pt.day, y: pt.unwrappedLonDeg }));
     const curPt = track.points[track.currentIndex] || track.points[0];
     drawSeriesCurve(ctx, frame, proPts, { color: pal.p, lineWidth: 2.0, markerPt: { x: curPt.day, y: curPt.unwrappedLonDeg } });
-    const retPts = track.points.filter((pt) => pt.isRetrograde).map((pt) => ({ x: pt.day, y: pt.unwrappedLonDeg }));
-    if (retPts.length >= 2) {
-      drawSeriesCurve(ctx, frame, retPts, { color: pal.mg, lineWidth: 3.0 });
+    let curSeg = [];
+    for (const pt of track.points) {
+      if (pt.isRetrograde) {
+        curSeg.push({ x: pt.day, y: pt.unwrappedLonDeg });
+      } else if (curSeg.length > 0) {
+        if (curSeg.length >= 2) drawSeriesCurve(ctx, frame, curSeg, { color: pal.mg, lineWidth: 3.0 });
+        curSeg = [];
+      }
     }
+    if (curSeg.length >= 2) drawSeriesCurve(ctx, frame, curSeg, { color: pal.mg, lineWidth: 3.0 });
   }
 
   // Chart 4: Log-Log Kepler's 3rd Law (log10 P vs log10 a, slope 3/2) + live orbit dot

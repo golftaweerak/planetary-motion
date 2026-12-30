@@ -14,33 +14,33 @@ import {
   POLE_STARS,
   SEASON_MARKS,
   DEG2RAD
-} from '../core/physics-axial-time.js?v=9';
+} from '../core/physics-axial-time.js?v=10';
 import {
   SOLAR_HZ_BOUNDS,
   solvePlanetaryConfiguration,
   computeSolarTrueScaleGeometry,
   computeSchematicBodyRadii
-} from '../core/physics-configurations.js?v=9';
+} from '../core/physics-configurations.js?v=10';
 import {
   solveSynodicPeriod,
   computeRetrogradeTrack,
   solveSynodicAtDay
-} from '../core/physics-synodic-retrograde.js?v=9';
+} from '../core/physics-synodic-retrograde.js?v=10';
 import {
   solveOrbitState,
   computeEqualAreaSectors,
   solveHohmannTransfer
-} from '../core/physics-kepler.js?v=9';
+} from '../core/physics-kepler.js?v=10';
 import {
   drawCleanLabel,
   getCleanLabelColors,
   labelCollisionGuard,
   measureCleanLabel
-} from '../../share/canvas-labels.js?v=12';
+} from '../../share/canvas-labels.js?v=13';
 import {
   drawHorizonSkyMiniDome,
   drawEclipticZodiacBand
-} from '../../share/ecliptic-sky-mini.js?v=12';
+} from '../../share/ecliptic-sky-mini.js?v=13';
 
 const FONT_FAMILY = "'Sarabun', 'Kanit', 'Noto Sans Thai', sans-serif";
 

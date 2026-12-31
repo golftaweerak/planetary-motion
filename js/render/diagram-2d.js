@@ -14,23 +14,23 @@ import {
   POLE_STARS,
   SEASON_MARKS,
   DEG2RAD
-} from '../core/physics-axial-time.js?v=12';
+} from '../core/physics-axial-time.js?v=13';
 import {
   SOLAR_HZ_BOUNDS,
   solvePlanetaryConfiguration,
   computeSolarTrueScaleGeometry,
   computeSchematicBodyRadii
-} from '../core/physics-configurations.js?v=12';
+} from '../core/physics-configurations.js?v=13';
 import {
   solveSynodicPeriod,
   computeRetrogradeTrack,
   solveSynodicAtDay
-} from '../core/physics-synodic-retrograde.js?v=12';
+} from '../core/physics-synodic-retrograde.js?v=13';
 import {
   solveOrbitState,
   computeEqualAreaSectors,
   solveHohmannTransfer
-} from '../core/physics-kepler.js?v=12';
+} from '../core/physics-kepler.js?v=13';
 import {
   drawCleanLabel,
   getCleanLabelColors,

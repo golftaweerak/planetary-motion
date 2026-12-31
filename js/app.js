@@ -12,32 +12,32 @@ import {
   formatDayOfYearTh,
   formatHoursShort,
   applyTurntableDrag
-} from './core/physics-axial-time.js?v=12';
+} from './core/physics-axial-time.js?v=13';
 import {
   solvePlanetaryConfiguration,
   getConfigSnapOffsetDeg,
   advancePlanetaryConfigContinuous
-} from './core/physics-configurations.js?v=12';
-import { solveSynodicPeriod, solveSynodicAtDay } from './core/physics-synodic-retrograde.js?v=12';
-import { solveOrbitState, solveHohmannTransfer } from './core/physics-kepler.js?v=12';
+} from './core/physics-configurations.js?v=13';
+import { solveSynodicPeriod, solveSynodicAtDay } from './core/physics-synodic-retrograde.js?v=13';
+import { solveOrbitState, solveHohmannTransfer } from './core/physics-kepler.js?v=13';
 import {
   PM_BRIDGE_SCHEMA,
   QUICK_SCENARIOS,
   GLOSSARY_TERMS,
   getActiveParamSubview,
   computeDynamicMechanismSummary
-} from './core/scenarios.js?v=12';
+} from './core/scenarios.js?v=13';
 import {
   createInitialState,
   DEFAULT_STATE,
   LAB_MISSIONS,
   canUnlockMissionSolve,
   evaluateMission
-} from './core/missions.js?v=12';
-import { renderDiagram2D } from './render/diagram-2d.js?v=12';
-import { renderOrbit3D, setOrbit3DRedrawCallback, disposeOrbit3D, projectBodyHitTargets } from './render/diorama-orbit-3d.js?v=12';
-import { renderMiniChart } from './render/mini-chart.js?v=12';
-import { renderLiveCharts } from './render/charts.js?v=12';
+} from './core/missions.js?v=13';
+import { renderDiagram2D } from './render/diagram-2d.js?v=13';
+import { renderOrbit3D, setOrbit3DRedrawCallback, disposeOrbit3D, projectBodyHitTargets } from './render/diorama-orbit-3d.js?v=13';
+import { renderMiniChart } from './render/mini-chart.js?v=13';
+import { renderLiveCharts } from './render/charts.js?v=13';
 import { renderStaticMath, texToHtml } from '../share/math-core.js?v=13';
 import { parseSimBridgeParams } from '../share/sim-bridge.js?v=13';
 import { attachSharedLabControls, initPhysicsGoldenUx, syncCameraHintTip } from '../share/physics-lab-shell.js?v=13';

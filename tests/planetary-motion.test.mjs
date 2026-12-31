@@ -372,14 +372,14 @@ test('Engine v3.6 & SW Gate 19 invariants', () => {
   assert.ok(d3.includes('shaftRadius: 0.016'));
 
   const sw = fs.readFileSync(path.join(LAB_ROOT, 'sw.js'), 'utf8');
-  assert.ok(sw.includes("CACHE_NAME = 'planetary-motion-v14'"));
+  assert.ok(sw.includes("CACHE_NAME = 'planetary-motion-v15'"));
   assert.ok(sw.includes('skipWaiting()') && sw.includes('clients.claim()'));
   assert.ok(sw.includes("mode === 'navigate'") && sw.includes("cache: 'no-cache'"));
   assert.ok(sw.includes('ecliptic-sky-mini.js'));
 
   const html = fs.readFileSync(path.join(LAB_ROOT, 'index.html'), 'utf8');
-  assert.ok(html.includes('./styles/main.css?v=14'));
-  assert.ok(html.includes('./js/app.js?v=14'));
+  assert.ok(html.includes('./styles/main.css?v=15'));
+  assert.ok(html.includes('./js/app.js?v=15'));
   assert.ok(html.includes('data-webgl-only'));
   assert.ok(html.includes('id="pmDayNightBar"'));
 });
@@ -661,4 +661,15 @@ test('v12: PNG export 4-arg adapter invokes renderDiagram2D without TypeError', 
   assert.doesNotThrow(() => {
     adapter(mockCtx, { x: 0, y: 0, w: 800, h: 450 }, createInitialState(), { isDark: false, printWhite: true, hideHeader: true });
   });
+});
+
+test('v15: #pmQuickBar renders explicit value IDs and syncs all quick-bar readouts inside updateReadoutsAndHud', () => {
+  const appSrc = fs.readFileSync(path.join(LAB_ROOT, 'js', 'app.js'), 'utf8');
+  for (const id of ['qbDayVal', 'qbLatVal', 'qbPrecVal', 'qbSolVal', 'qbOffVal', 'qbSynVal', 'qbEccVal', 'qbAVal', 'qbHohVal']) {
+    assert.ok(appSrc.includes(`id="${id}"`), `Missing id="${id}" in renderQuickBar()`);
+    assert.ok(appSrc.includes(`'${id}'`), `Missing sync call for '${id}' in syncQuickBarValues()`);
+  }
+  assert.ok(appSrc.includes('function syncQuickBarValues('), 'Missing syncQuickBarValues helper');
+  const hudMatch = appSrc.match(/function updateReadoutsAndHud\(\)\s*\{[\s\S]*?syncQuickBarValues\(hohPct\);[\s\S]*?syncAllSliderFills\(\);/);
+  assert.ok(hudMatch, 'updateReadoutsAndHud() must call syncQuickBarValues(hohPct) before syncAllSliderFills()');
 });

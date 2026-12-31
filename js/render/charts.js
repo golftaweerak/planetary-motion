@@ -4,10 +4,10 @@
  */
 
 import { prepChartCanvas, getChartPalette, drawChartFrame, drawSeriesCurve } from '../../share/physics-charts-core.js?v=13';
-import { solveAxialSeasons } from '../core/physics-axial-time.js?v=14';
-import { SOLAR_SYSTEM_PLANETS, solvePlanetaryConfiguration } from '../core/physics-configurations.js?v=14';
-import { computeRetrogradeTrack, solveSynodicPeriod } from '../core/physics-synodic-retrograde.js?v=14';
-import { solveOrbitState } from '../core/physics-kepler.js?v=14';
+import { solveAxialSeasons } from '../core/physics-axial-time.js?v=15';
+import { SOLAR_SYSTEM_PLANETS, solvePlanetaryConfiguration } from '../core/physics-configurations.js?v=15';
+import { computeRetrogradeTrack, solveSynodicPeriod } from '../core/physics-synodic-retrograde.js?v=15';
+import { solveOrbitState } from '../core/physics-kepler.js?v=15';
 
 const THAI_FONT = "'Sarabun', 'Kanit', 'Noto Sans Thai', sans-serif";
 

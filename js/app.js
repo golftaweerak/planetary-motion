@@ -12,32 +12,32 @@ import {
   formatDayOfYearTh,
   formatHoursShort,
   applyTurntableDrag
-} from './core/physics-axial-time.js?v=14';
+} from './core/physics-axial-time.js?v=15';
 import {
   solvePlanetaryConfiguration,
   getConfigSnapOffsetDeg,
   advancePlanetaryConfigContinuous
-} from './core/physics-configurations.js?v=14';
-import { solveSynodicPeriod, solveSynodicAtDay } from './core/physics-synodic-retrograde.js?v=14';
-import { solveOrbitState, solveHohmannTransfer } from './core/physics-kepler.js?v=14';
+} from './core/physics-configurations.js?v=15';
+import { solveSynodicPeriod, solveSynodicAtDay } from './core/physics-synodic-retrograde.js?v=15';
+import { solveOrbitState, solveHohmannTransfer } from './core/physics-kepler.js?v=15';
 import {
   PM_BRIDGE_SCHEMA,
   QUICK_SCENARIOS,
   GLOSSARY_TERMS,
   getActiveParamSubview,
   computeDynamicMechanismSummary
-} from './core/scenarios.js?v=14';
+} from './core/scenarios.js?v=15';
 import {
   createInitialState,
   DEFAULT_STATE,
   LAB_MISSIONS,
   canUnlockMissionSolve,
   evaluateMission
-} from './core/missions.js?v=14';
-import { renderDiagram2D, setDiagram2DRedrawCallback } from './render/diagram-2d.js?v=14';
-import { renderOrbit3D, setOrbit3DRedrawCallback, disposeOrbit3D, projectBodyHitTargets } from './render/diorama-orbit-3d.js?v=14';
-import { renderMiniChart } from './render/mini-chart.js?v=14';
-import { renderLiveCharts } from './render/charts.js?v=14';
+} from './core/missions.js?v=15';
+import { renderDiagram2D, setDiagram2DRedrawCallback } from './render/diagram-2d.js?v=15';
+import { renderOrbit3D, setOrbit3DRedrawCallback, disposeOrbit3D, projectBodyHitTargets } from './render/diorama-orbit-3d.js?v=15';
+import { renderMiniChart } from './render/mini-chart.js?v=15';
+import { renderLiveCharts } from './render/charts.js?v=15';
 import { renderStaticMath, texToHtml } from '../share/math-core.js?v=13';
 import { parseSimBridgeParams } from '../share/sim-bridge.js?v=13';
 import { attachSharedLabControls, initPhysicsGoldenUx, syncCameraHintTip } from '../share/physics-lab-shell.js?v=13';
@@ -334,6 +334,49 @@ export function initPlanetaryMotionApp({ initAuroraSidebar, toggleColorMode }) {
     }
   }
 
+  const formatLatDeg = (lat) => (lat > 0 ? `${lat}°N` : lat < 0 ? `${Math.abs(lat)}°S` : '0°');
+
+  function syncQuickBarValues(hohPct = Math.round(state.hohmannProgress * 100)) {
+    if (!quickBar || !quickBarOpen) return;
+    const setVal = (id, text) => { const el = document.getElementById(id); if (el) el.textContent = text; };
+    const syncIn = (id, val, clamp = false) => {
+      const el = document.getElementById(id);
+      if (!el || document.activeElement === el) return;
+      const num = clamp ? Math.max(Number(el.min), Math.min(Number(el.max), Number(val))) : val;
+      el.value = String(num);
+    };
+    const sub = getActiveParamSubview(state);
+    if (sub === '1A') {
+      syncIn('qbDay', Math.round(state.dayOfYear));
+      setVal('qbDayVal', formatDayOfYearTh(state.dayOfYear));
+      syncIn('qbLat', state.latDeg);
+      setVal('qbLatVal', formatLatDeg(state.latDeg));
+    } else if (sub === '1B') {
+      if (state.mode1bKind === 'precession') {
+        syncIn('qbPrec', state.precessionYears);
+        setVal('qbPrecVal', `${state.precessionYears >= 0 ? '+' : ''}${state.precessionYears}`);
+      } else {
+        syncIn('qbSol', state.solarDayFrac);
+        setVal('qbSolVal', `${Math.round(state.solarDayFrac * 100)}%`);
+      }
+    } else if (sub === '2A' || sub === '2B') {
+      syncIn('qbOff', Math.round(state.configPhaseOffsetDeg));
+      setVal('qbOffVal', `${Math.round(state.configPhaseOffsetDeg)}°`);
+    } else if (sub === '3A' || sub === '3B') {
+      syncIn('qbSyn', Math.round(state.synodicDay), true);
+      setVal('qbSynVal', String(Math.round(state.synodicDay)));
+    } else if (sub === '4A') {
+      syncIn('qbEcc', state.orbitEcc);
+      setVal('qbEccVal', state.orbitEcc.toFixed(2));
+      syncIn('qbA', state.orbitAAu);
+      setVal('qbAVal', `${state.orbitAAu.toFixed(2)} AU`);
+    } else {
+      const pct = Math.min(100, hohPct);
+      syncIn('qbHoh', pct);
+      setVal('qbHohVal', `${hohPct}%`);
+    }
+  }
+
   function updateReadoutsAndHud() {
     const sub = getActiveParamSubview(state);
     const axial = solveAxialSeasons({ dayOfYear: state.dayOfYear, latDeg: state.latDeg, tiltDeg: state.tiltDeg });
@@ -345,7 +388,7 @@ export function initPlanetaryMotionApp({ initAuroraSidebar, toggleColorMode }) {
     setIn('slDayOfYear', Math.round(state.dayOfYear));
     setVal('slDayOfYearVal', `${axial.dateTh} (${Math.round(state.dayOfYear)})`);
     setIn('slLatDeg', state.latDeg);
-    setVal('slLatDegVal', `${state.latDeg >= 0 ? `${state.latDeg}°N` : `${Math.abs(state.latDeg)}°S`}`);
+    setVal('slLatDegVal', formatLatDeg(state.latDeg));
     setIn('slTiltDeg', state.tiltDeg);
     setVal('slTiltDegVal', `${Number(state.tiltDeg).toFixed(2)}°`);
     setVal('sbNightLabel', `กลางคืน ${axial.nightLabelTh}`);
@@ -358,7 +401,7 @@ export function initPlanetaryMotionApp({ initAuroraSidebar, toggleColorMode }) {
     // Top-stage Mode 1A Day/Night split bar (clear of bottom quick dock across all widths)
     if (dayNightBar) {
       dayNightBar.hidden = sub !== '1A' || state.activeMode === 'charts';
-      const latTxt = state.latDeg >= 0 ? `${state.latDeg}°N` : `${Math.abs(state.latDeg)}°S`;
+      const latTxt = formatLatDeg(state.latDeg);
       const yrTxt = state.simYear > 0 ? ` ปี +${state.simYear}` : '';
       setVal('pmDnNightTxt', `กลางคืน ${formatHoursShort(axial.nightHours)} ชม.`);
       setVal('pmDnDateTxt', `${axial.dateTh}${yrTxt} • ${latTxt}`);
@@ -452,6 +495,7 @@ export function initPlanetaryMotionApp({ initAuroraSidebar, toggleColorMode }) {
       followBtn.setAttribute('aria-pressed', String(state.cameraFocus === 'earth'));
     }
 
+    syncQuickBarValues(hohPct);
     syncAllSliderFills();
 
     // Display button cue when 1:1 True Scale active
@@ -1094,31 +1138,31 @@ export function initPlanetaryMotionApp({ initAuroraSidebar, toggleColorMode }) {
     let html = '';
     if (sub === '1A') {
       html = `
-        <div class="pl-quick-item"><label for="qbDay"><span class="pl-q-lbl">วันที่ในรอบปี</span><strong>${formatDayOfYearTh(state.dayOfYear)}</strong></label><input type="range" id="qbDay" min="1" max="365" step="1" value="${Math.round(state.dayOfYear)}"></div>
-        <div class="pl-quick-item"><label for="qbLat"><span class="pl-q-lbl">ละติจูด</span><strong>${state.latDeg >= 0 ? `${state.latDeg}°N` : `${Math.abs(state.latDeg)}°S`}</strong></label><input type="range" id="qbLat" min="-90" max="90" step="1" value="${state.latDeg}"></div>`;
+        <div class="pl-quick-item"><label for="qbDay"><span class="pl-q-lbl">วันที่ในรอบปี</span><strong id="qbDayVal">${formatDayOfYearTh(state.dayOfYear)}</strong></label><input type="range" id="qbDay" min="1" max="365" step="1" value="${Math.round(state.dayOfYear)}"></div>
+        <div class="pl-quick-item"><label for="qbLat"><span class="pl-q-lbl">ละติจูด</span><strong id="qbLatVal">${formatLatDeg(state.latDeg)}</strong></label><input type="range" id="qbLat" min="-90" max="90" step="1" value="${state.latDeg}"></div>`;
     } else if (sub === '1B') {
       const isPrec = state.mode1bKind === 'precession';
       html = isPrec
-        ? `<div class="pl-quick-item"><label for="qbPrec">ปี <strong>${state.precessionYears >= 0 ? '+' : ''}${state.precessionYears}</strong></label><input type="range" id="qbPrec" min="-13000" max="26000" step="200" value="${state.precessionYears}"></div>`
-        : `<div class="pl-quick-item"><label for="qbSol">รอบวัน <strong>${Math.round(state.solarDayFrac * 100)}%</strong></label><input type="range" id="qbSol" min="0" max="1" step="0.01" value="${state.solarDayFrac}"></div>`;
+        ? `<div class="pl-quick-item"><label for="qbPrec">ปี <strong id="qbPrecVal">${state.precessionYears >= 0 ? '+' : ''}${state.precessionYears}</strong></label><input type="range" id="qbPrec" min="-13000" max="26000" step="200" value="${state.precessionYears}"></div>`
+        : `<div class="pl-quick-item"><label for="qbSol">รอบวัน <strong id="qbSolVal">${Math.round(state.solarDayFrac * 100)}%</strong></label><input type="range" id="qbSol" min="0" max="1" step="0.01" value="${state.solarDayFrac}"></div>`;
     } else if (sub === '2A' || sub === '2B') {
       const opts = sub === '2A'
         ? [['mercury', 'พุธ'], ['venus', 'ศุกร์']]
         : [['mars', 'อังคาร'], ['jupiter', 'พฤหัสฯ'], ['saturn', 'เสาร์']];
       html = `<div class="pl-quick-chips">${opts.map(([id, lbl]) => `<button type="button" class="pl-seg-btn${state.configPlanetId === id ? ' is-active' : ''}" data-qb-cfg="${id}">${lbl}</button>`).join('')}</div>
-        <div class="pl-quick-item"><label for="qbOff">เฟส <strong>${Math.round(state.configPhaseOffsetDeg)}°</strong></label><input type="range" id="qbOff" min="-180" max="180" step="1" value="${Math.round(state.configPhaseOffsetDeg)}"></div>`;
+        <div class="pl-quick-item"><label for="qbOff">เฟส <strong id="qbOffVal">${Math.round(state.configPhaseOffsetDeg)}°</strong></label><input type="range" id="qbOff" min="-180" max="180" step="1" value="${Math.round(state.configPhaseOffsetDeg)}"></div>`;
     } else if (sub === '3A' || sub === '3B') {
       const minD = sub === '3B' ? -180 : -200;
       const maxD = sub === '3B' ? 180 : 850;
-      html = `<div class="pl-quick-item"><label for="qbSyn">วัน <strong>${Math.round(state.synodicDay)}</strong></label><input type="range" id="qbSyn" min="${minD}" max="${maxD}" step="1" value="${Math.max(minD, Math.min(maxD, Math.round(state.synodicDay)))}"></div>`;
+      html = `<div class="pl-quick-item"><label for="qbSyn">วัน <strong id="qbSynVal">${Math.round(state.synodicDay)}</strong></label><input type="range" id="qbSyn" min="${minD}" max="${maxD}" step="1" value="${Math.max(minD, Math.min(maxD, Math.round(state.synodicDay)))}"></div>`;
     } else if (sub === '4A') {
       html = `
-        <div class="pl-quick-item"><label for="qbEcc"><span class="pl-q-lbl">ความรี <i>e</i></span><strong>${state.orbitEcc.toFixed(2)}</strong></label><input type="range" id="qbEcc" min="0" max="0.82" step="0.01" value="${state.orbitEcc}"></div>
-        <div class="pl-quick-item"><label for="qbA"><span class="pl-q-lbl">กึ่งแกนเอก <i>a</i></span><strong>${state.orbitAAu.toFixed(2)} AU</strong></label><input type="range" id="qbA" min="0.4" max="5.5" step="0.05" value="${state.orbitAAu}"></div>`;
+        <div class="pl-quick-item"><label for="qbEcc"><span class="pl-q-lbl">ความรี <i>e</i></span><strong id="qbEccVal">${state.orbitEcc.toFixed(2)}</strong></label><input type="range" id="qbEcc" min="0" max="0.82" step="0.01" value="${state.orbitEcc}"></div>
+        <div class="pl-quick-item"><label for="qbA"><span class="pl-q-lbl">กึ่งแกนเอก <i>a</i></span><strong id="qbAVal">${state.orbitAAu.toFixed(2)} AU</strong></label><input type="range" id="qbA" min="0.4" max="5.5" step="0.05" value="${state.orbitAAu}"></div>`;
     } else {
       html = `
         <div class="pl-quick-chips">${[['venus', 'ศุกร์'], ['mars', 'อังคาร'], ['jupiter', 'พฤหัสฯ']].map(([id, lbl]) => `<button type="button" class="pl-seg-btn${state.hohmannTargetId === id ? ' is-active' : ''}" data-qb-hoh="${id}">${lbl}</button>`).join('')}</div>
-        <div class="pl-quick-item"><label for="qbHoh">เดินทาง <strong>${Math.round(state.hohmannProgress * 100)}%</strong></label><input type="range" id="qbHoh" min="0" max="100" step="1" value="${Math.round(state.hohmannProgress * 100)}"></div>`;
+        <div class="pl-quick-item"><label for="qbHoh">เดินทาง <strong id="qbHohVal">${Math.round(state.hohmannProgress * 100)}%</strong></label><input type="range" id="qbHoh" min="0" max="100" step="1" value="${Math.round(state.hohmannProgress * 100)}"></div>`;
     }
     html += `<button type="button" class="pl-quick-sheet-btn" id="qbAllBtn">ปรับค่าทั้งหมด</button>`;
     quickBar.innerHTML = html;

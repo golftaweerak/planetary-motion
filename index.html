@@ -12,7 +12,7 @@
   <link rel="icon" type="image/svg+xml" href="./assets/icon.svg">
   <link rel="stylesheet" href="./share/aurora-shell.css?v=13">
   <link rel="stylesheet" href="./share/physics-lab-shell.css?v=13">
-  <link rel="stylesheet" href="./styles/main.css?v=13">
+  <link rel="stylesheet" href="./styles/main.css?v=14">
 </head>
 
 <body class="pl-stage-view">
@@ -236,7 +236,7 @@
                 <div class="pl-field-head"><label for="slSolarDayFrac">เวลาในรอบวัน</label><span class="pl-val" id="slSolarDayFracVal">15:36 น.</span></div>
                 <input type="range" id="slSolarDayFrac" min="0" max="1" step="0.01" value="0.65">
               </div>
-              <div class="pm-readout-pill" id="pm1bSolarReadout">วันดาราคติ 23 ชม. 56 นาที 4 วิ • ต่าง 3 นาที 56 วิ</div>
+              <div class="pm-readout-pill" id="pm1bSolarReadout">วันดาราคติ 23 ชม. 56 นาที 4 วินาที • ต่าง 3 นาที 56 วินาที</div>
             </div>
             <div id="pm1bPrecBox" hidden>
               <div class="pm-jump-row">
@@ -605,7 +605,7 @@
 
   <script type="module">
     import { initAuroraSidebar, toggleColorMode } from './share/aurora-sidebar.js?v=13';
-    import { initPlanetaryMotionApp } from './js/app.js?v=13';
+    import { initPlanetaryMotionApp } from './js/app.js?v=14';
     initPlanetaryMotionApp({ initAuroraSidebar, toggleColorMode });
   </script>
 </body>

@@ -419,3 +419,10 @@ html[data-color-mode="dark"] .pm-dn-track {
     display: none !important;
   }
 }
+
+.pl-q-lbl {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 2px;
+  white-space: nowrap;
+}

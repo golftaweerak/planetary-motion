@@ -14,23 +14,33 @@ import {
   POLE_STARS,
   SEASON_MARKS,
   DEG2RAD
-} from '../core/physics-axial-time.js?v=13';
+} from '../core/physics-axial-time.js?v=14';
 import {
   SOLAR_HZ_BOUNDS,
   solvePlanetaryConfiguration,
   computeSolarTrueScaleGeometry,
   computeSchematicBodyRadii
-} from '../core/physics-configurations.js?v=13';
+} from '../core/physics-configurations.js?v=14';
 import {
   solveSynodicPeriod,
   computeRetrogradeTrack,
   solveSynodicAtDay
-} from '../core/physics-synodic-retrograde.js?v=13';
+} from '../core/physics-synodic-retrograde.js?v=14';
 import {
   solveOrbitState,
   computeEqualAreaSectors,
   solveHohmannTransfer
-} from '../core/physics-kepler.js?v=13';
+} from '../core/physics-kepler.js?v=14';
+import {
+  drawDeepSpaceBackdrop2D,
+  drawTexturedPlanet2D,
+  drawSun2D
+} from '../../share/realworld/astro-canvas-2d.js';
+
+let diagramRedrawCb = null;
+export function setDiagram2DRedrawCallback(cb) {
+  diagramRedrawCb = typeof cb === 'function' ? cb : null;
+}
 import {
   drawCleanLabel,
   getCleanLabelColors,
@@ -65,8 +75,9 @@ export function recordPmOverlayRect(rect) {
   });
 }
 
-function getPalette(isDark) {
-  return isDark
+function getPalette(_isDark = true, opts = {}) {
+  const isSpace = !opts?.printWhite;
+  return isSpace
     ? {
         bgTop: '#040918',
         bgBot: '#09152d',
@@ -89,8 +100,8 @@ function getPalette(isDark) {
         starAlpha: 0.55
       }
     : {
-        bgTop: '#eaf2fa',
-        bgBot: '#d9e7f5',
+        bgTop: '#ffffff',
+        bgBot: '#f8fafc',
         ink: '#0f172a',
         muted: '#475569',
         accent: '#075985',
@@ -106,8 +117,8 @@ function getPalette(isDark) {
         pro: '#0369a1',
         cardBg: '#ffffff',
         cardBorder: 'rgba(7, 89, 133, 0.30)',
-        halo: '#f8fafce8',
-        starAlpha: 0.14
+        halo: '#ffffffeb',
+        starAlpha: 0
       };
 }
 
@@ -126,43 +137,16 @@ function drawRoundedRect(ctx, x, y, w, h, r) {
   ctx.closePath();
 }
 
-export function drawBackdrop(ctx, w, h, isDark) {
-  const p = getPalette(isDark);
-  const g = ctx.createLinearGradient(0, 0, 0, h);
-  g.addColorStop(0, p.bgTop);
-  g.addColorStop(1, p.bgBot);
-  ctx.fillStyle = g;
-  ctx.fillRect(0, 0, w, h);
-
-  ctx.fillStyle = isDark ? `rgba(226, 232, 240, ${p.starAlpha})` : `rgba(15, 23, 42, ${p.starAlpha})`;
-  for (let i = 0; i < 42; i += 1) {
-    const sx = ((i * 73.13 + 19.7) % 97) / 97 * w;
-    const sy = ((i * 41.71 + 11.3) % 89) / 89 * h;
-    const sr = 0.7 + ((i * 17) % 10) / 11;
-    ctx.beginPath();
-    ctx.arc(sx, sy, sr, 0, Math.PI * 2);
-    ctx.fill();
-  }
+export function drawBackdrop(ctx, w, h, _isDark = true, opts = {}) {
+  drawDeepSpaceBackdrop2D(ctx, w, h, {
+    printWhite: Boolean(opts?.printWhite),
+    starCount: 95,
+    nebula: true
+  });
 }
 
-function drawSunMarker(ctx, x, y, r, isDark) {
-  const glow = ctx.createRadialGradient(x, y, r * 0.25, x, y, r * 2.8);
-  glow.addColorStop(0, '#fef08a');
-  glow.addColorStop(0.38, isDark ? 'rgba(250, 204, 21, 0.58)' : 'rgba(245, 158, 11, 0.48)');
-  glow.addColorStop(1, 'rgba(245, 158, 11, 0)');
-  ctx.fillStyle = glow;
-  ctx.beginPath();
-  ctx.arc(x, y, r * 2.8, 0, Math.PI * 2);
-  ctx.fill();
-
-  const disc = ctx.createRadialGradient(x - r * 0.22, y - r * 0.22, r * 0.1, x, y, r);
-  disc.addColorStop(0, '#fffbeb');
-  disc.addColorStop(0.62, '#fde047');
-  disc.addColorStop(1, '#ea580c');
-  ctx.fillStyle = disc;
-  ctx.beginPath();
-  ctx.arc(x, y, r, 0, Math.PI * 2);
-  ctx.fill();
+function drawSunMarker(ctx, x, y, r, _isDark = true, opts = {}) {
+  drawSun2D(ctx, x, y, r, { printWhite: Boolean(opts?.printWhite) });
 }
 
 function drawSlimArrow(ctx, x1, y1, x2, y2, color, lineWidth = 2, headLen = 9) {
@@ -277,21 +261,39 @@ export function drawTelescopicPhaseInset(ctx, rect, cfg, isDark) {
 
   const k = cfg.illuminatedFrac;
   const litOnRight = cfg.elongSignedDeg >= 0; // Evening planet lit from West (right) Sun
-  const litCol = isDark ? cfg.planet.colorDark : cfg.planet.colorLight;
+  // Real NASA/USGS textured planet disc inside telescopic view (Mars polar caps, Venus clouds, Jupiter bands, Saturn rings!)
+  drawTexturedPlanet2D(ctx, {
+    bodyId: cfg.planet.id,
+    x: cx,
+    y: cy,
+    r: discR,
+    sunAngleRad: litOnRight ? 0 : Math.PI,
+    showRings: Boolean(cfg.planet.hasRings),
+    onReady: () => diagramRedrawCb?.()
+  });
 
-  if (k > 0.02) {
-    ctx.fillStyle = litCol;
+  if (k < 0.99) {
+    // True geometric terminator phase shadow (gibbous k > 0.5 leaves only a slim crescent shadow!)
+    ctx.save();
     ctx.beginPath();
-    if (litOnRight) ctx.arc(cx, cy, discR, -Math.PI / 2, Math.PI / 2, false);
-    else ctx.arc(cx, cy, discR, Math.PI / 2, (Math.PI * 3) / 2, false);
+    ctx.arc(cx, cy, discR, 0, Math.PI * 2);
+    ctx.clip();
+    const cosPhi = Math.cos(cfg.phaseAngleDeg * DEG2RAD);
+    const termRx = Math.abs(cosPhi) * discR;
+    ctx.fillStyle = isDark ? 'rgba(3, 8, 22, 0.80)' : 'rgba(15, 23, 42, 0.74)';
+    ctx.beginPath();
+    if (litOnRight) {
+      // Dark side is on the LEFT semicircle; terminator bends LEFT when gibbous (k >= 0.5)
+      ctx.arc(cx, cy, discR, Math.PI / 2, (Math.PI * 3) / 2, false);
+      ctx.ellipse(cx, cy, Math.max(0.5, termRx), discR, 0, -Math.PI / 2, Math.PI / 2, k >= 0.5);
+    } else {
+      // Dark side is on the RIGHT semicircle; terminator bends RIGHT when gibbous (k >= 0.5)
+      ctx.arc(cx, cy, discR, -Math.PI / 2, Math.PI / 2, false);
+      ctx.ellipse(cx, cy, Math.max(0.5, termRx), discR, 0, Math.PI / 2, (Math.PI * 3) / 2, k >= 0.5);
+    }
     ctx.closePath();
     ctx.fill();
-
-    const termRx = Math.abs(Math.cos(cfg.phaseAngleDeg * DEG2RAD)) * discR;
-    ctx.beginPath();
-    ctx.ellipse(cx, cy, Math.max(0.5, termRx), discR, 0, 0, Math.PI * 2);
-    ctx.fillStyle = k >= 0.5 ? litCol : (isDark ? '#172033' : '#cbd5e1');
-    ctx.fill();
+    ctx.restore();
   }
   ctx.restore();
 
@@ -326,17 +328,17 @@ function drawEarthWithLatArc(ctx, ex, ey, r, axialSol, isDark, sunX, sunY) {
     : (Math.cos(axialSol.earthOrbitAngleDeg * DEG2RAD) > 0 ? Math.PI : 0);
 
   ctx.save();
-  ctx.fillStyle = isDark ? '#0f1f3d' : '#1e3a5f';
-  ctx.beginPath(); ctx.arc(ex, ey, r, 0, Math.PI * 2); ctx.fill();
-
-  ctx.save();
-  ctx.beginPath(); ctx.arc(ex, ey, r, 0, Math.PI * 2); ctx.clip();
-  ctx.fillStyle = isDark ? '#38bdf8' : '#0284c7';
-  ctx.beginPath();
-  ctx.arc(ex, ey, r, sunAng - Math.PI * 0.5, sunAng + Math.PI * 0.5, false);
-  ctx.closePath();
-  ctx.fill();
-  ctx.restore();
+  // Real NASA Earth Blue Marble + golden night city lights (Engine v4.0, 0 WebGL)
+  drawTexturedPlanet2D(ctx, {
+    bodyId: 'earth',
+    x: ex,
+    y: ey,
+    r,
+    sunAngleRad: sunAng,
+    axialTiltRad: tiltRad,
+    showNightLights: true,
+    onReady: () => diagramRedrawCb?.()
+  });
 
   const latRad = axialSol.latDeg * DEG2RAD;
   const bandOff = Math.sin(latRad) * r * 0.86;
@@ -363,10 +365,11 @@ function drawEarthWithLatArc(ctx, ex, ey, r, axialSol, isDark, sunX, sunY) {
   ctx.restore();
 }
 
-export function renderDiagram2D(ctx, w, h, state, isDark = true) {
+export function renderDiagram2D(ctx, w, h, state, isDark = true, opts = {}) {
   if (!ctx || w < 100 || h < 80) return;
   resetPmOverlayRects();
-  const p = getPalette(isDark);
+  const effDark = opts?.printWhite ? false : true;
+  const p = getPalette(effDark, opts);
   const showLabels = state.layers?.showLabels !== false;
   const showVectors = state.layers?.showVectors !== false;
   const showHz = state.showHzBand !== false && state.layers?.showHzBand !== false;
@@ -377,7 +380,8 @@ export function renderDiagram2D(ctx, w, h, state, isDark = true) {
   const mechVisible = Boolean(state.layers?.showMechBar && !state._missionOpen && !isCompact);
   const bounds = { minX: 14, maxX: w - 14, minY: 120, maxY: h - (isCompact ? 132 : 84) };
 
-  drawBackdrop(ctx, w, h, isDark);
+  drawBackdrop(ctx, w, h, effDark, opts);
+  isDark = effDark;
 
   const activeMode = state.activeMode || 'mode1';
   const sub = activeMode === 'mode1' ? state.mode1SubView

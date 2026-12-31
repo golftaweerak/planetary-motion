@@ -59,7 +59,7 @@ export function wrapDeg360(d) {
  * Dragging pointer RIGHT (dx > 0) rotates the front of the scene RIGHT (decreases yaw).
  * Dragging pointer DOWN (dy > 0) tilts camera slightly higher (increases pitch).
  */
-export function applyTurntableDrag(cam, dx, dy, { yawSens = 0.45, pitchSens = 0.35, minPitch = 8, maxPitch = 82 } = {}) {
+export function applyTurntableDrag(cam, dx, dy, { yawSens = 0.45, pitchSens = 0.35, minPitch = -45, maxPitch = 82 } = {}) {
   const yawDeg = wrapDeg360((Number(cam?.yawDeg) || 0) - (Number(dx) || 0) * yawSens);
   const pitchDeg = clamp((Number(cam?.pitchDeg) || 30) + (Number(dy) || 0) * pitchSens, minPitch, maxPitch);
   return { ...cam, yawDeg, pitchDeg };

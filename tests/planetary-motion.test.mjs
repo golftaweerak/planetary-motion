@@ -372,14 +372,14 @@ test('Engine v3.6 & SW Gate 19 invariants', () => {
   assert.ok(d3.includes('shaftRadius: 0.016'));
 
   const sw = fs.readFileSync(path.join(LAB_ROOT, 'sw.js'), 'utf8');
-  assert.ok(sw.includes("CACHE_NAME = 'planetary-motion-v13'"));
+  assert.ok(sw.includes("CACHE_NAME = 'planetary-motion-v14'"));
   assert.ok(sw.includes('skipWaiting()') && sw.includes('clients.claim()'));
   assert.ok(sw.includes("mode === 'navigate'") && sw.includes("cache: 'no-cache'"));
   assert.ok(sw.includes('ecliptic-sky-mini.js'));
 
   const html = fs.readFileSync(path.join(LAB_ROOT, 'index.html'), 'utf8');
-  assert.ok(html.includes('./styles/main.css?v=13'));
-  assert.ok(html.includes('./js/app.js?v=13'));
+  assert.ok(html.includes('./styles/main.css?v=14'));
+  assert.ok(html.includes('./js/app.js?v=14'));
   assert.ok(html.includes('data-webgl-only'));
   assert.ok(html.includes('id="pmDayNightBar"'));
 });
@@ -425,14 +425,14 @@ test('1A: formatDayOfYearTh returns exact Thai equinox/solstice dates', () => {
 });
 
 // --- v2 Regression Tests ---
-test('v2: applyTurntableDrag uses natural 1:1 grab sign and clamps pitch [8, 82]', () => {
+test('v2: applyTurntableDrag uses natural 1:1 grab sign and clamps pitch [-45, 82]', () => {
   const c0 = { yawDeg: 40, pitchDeg: 32 };
   const cRight = applyTurntableDrag(c0, 20, 0);
   assert.ok(cRight.yawDeg < c0.yawDeg, 'Dragging right must decrease yaw for natural 1:1 grab');
   const cDown = applyTurntableDrag(c0, 0, 20);
   assert.ok(cDown.pitchDeg > c0.pitchDeg, 'Dragging down must increase pitch');
   assert.equal(applyTurntableDrag(c0, 0, 500).pitchDeg, 82);
-  assert.equal(applyTurntableDrag(c0, 0, -500).pitchDeg, 8);
+  assert.equal(applyTurntableDrag(c0, 0, -500).pitchDeg, -45);
 });
 
 test('v2: Continuous unwrapped elapsedDays wraps multi-year & advances configs smoothly', () => {

@@ -12,32 +12,32 @@ import {
   formatDayOfYearTh,
   formatHoursShort,
   applyTurntableDrag
-} from './core/physics-axial-time.js?v=13';
+} from './core/physics-axial-time.js?v=14';
 import {
   solvePlanetaryConfiguration,
   getConfigSnapOffsetDeg,
   advancePlanetaryConfigContinuous
-} from './core/physics-configurations.js?v=13';
-import { solveSynodicPeriod, solveSynodicAtDay } from './core/physics-synodic-retrograde.js?v=13';
-import { solveOrbitState, solveHohmannTransfer } from './core/physics-kepler.js?v=13';
+} from './core/physics-configurations.js?v=14';
+import { solveSynodicPeriod, solveSynodicAtDay } from './core/physics-synodic-retrograde.js?v=14';
+import { solveOrbitState, solveHohmannTransfer } from './core/physics-kepler.js?v=14';
 import {
   PM_BRIDGE_SCHEMA,
   QUICK_SCENARIOS,
   GLOSSARY_TERMS,
   getActiveParamSubview,
   computeDynamicMechanismSummary
-} from './core/scenarios.js?v=13';
+} from './core/scenarios.js?v=14';
 import {
   createInitialState,
   DEFAULT_STATE,
   LAB_MISSIONS,
   canUnlockMissionSolve,
   evaluateMission
-} from './core/missions.js?v=13';
-import { renderDiagram2D } from './render/diagram-2d.js?v=13';
-import { renderOrbit3D, setOrbit3DRedrawCallback, disposeOrbit3D, projectBodyHitTargets } from './render/diorama-orbit-3d.js?v=13';
-import { renderMiniChart } from './render/mini-chart.js?v=13';
-import { renderLiveCharts } from './render/charts.js?v=13';
+} from './core/missions.js?v=14';
+import { renderDiagram2D, setDiagram2DRedrawCallback } from './render/diagram-2d.js?v=14';
+import { renderOrbit3D, setOrbit3DRedrawCallback, disposeOrbit3D, projectBodyHitTargets } from './render/diorama-orbit-3d.js?v=14';
+import { renderMiniChart } from './render/mini-chart.js?v=14';
+import { renderLiveCharts } from './render/charts.js?v=14';
 import { renderStaticMath, texToHtml } from '../share/math-core.js?v=13';
 import { parseSimBridgeParams } from '../share/sim-bridge.js?v=13';
 import { attachSharedLabControls, initPhysicsGoldenUx, syncCameraHintTip } from '../share/physics-lab-shell.js?v=13';
@@ -380,7 +380,7 @@ export function initPlanetaryMotionApp({ initAuroraSidebar, toggleColorMode }) {
     setIn('slSolarDayFrac', state.solarDayFrac);
     setVal('slSolarDayFracVal', `${String(hr).padStart(2, '0')}:${String(mn).padStart(2, '0')} น.`);
     const eot = solveEquationOfTime(state.dayOfYear, state.tiltDeg);
-    setVal('pm1bSolarReadout', `วันดาราคติ 23 ชม. 56 นาที 4 วิ • EoT ${eot.eotMin >= 0 ? '+' : ''}${eot.eotMin.toFixed(1)} นาที`);
+    setVal('pm1bSolarReadout', `วันดาราคติ 23 ชม. 56 นาที 4 วินาที • EoT ${eot.eotMin >= 0 ? '+' : ''}${eot.eotMin.toFixed(1)} นาที`);
     const prec = solveAxialPrecession({ yearsOffset: state.precessionYears, tiltDeg: state.tiltDeg });
     setIn('slPrecYears', state.precessionYears);
     setVal('slPrecYearsVal', `${state.precessionYears >= 0 ? '+' : ''}${state.precessionYears.toLocaleString()} ปี`);
@@ -1094,8 +1094,8 @@ export function initPlanetaryMotionApp({ initAuroraSidebar, toggleColorMode }) {
     let html = '';
     if (sub === '1A') {
       html = `
-        <div class="pl-quick-item"><label for="qbDay">วันที่ในรอบปี <strong>${formatDayOfYearTh(state.dayOfYear)}</strong></label><input type="range" id="qbDay" min="1" max="365" step="1" value="${Math.round(state.dayOfYear)}"></div>
-        <div class="pl-quick-item"><label for="qbLat">ละติจูด <strong>${state.latDeg >= 0 ? `${state.latDeg}°N` : `${Math.abs(state.latDeg)}°S`}</strong></label><input type="range" id="qbLat" min="-90" max="90" step="1" value="${state.latDeg}"></div>`;
+        <div class="pl-quick-item"><label for="qbDay"><span class="pl-q-lbl">วันที่ในรอบปี</span><strong>${formatDayOfYearTh(state.dayOfYear)}</strong></label><input type="range" id="qbDay" min="1" max="365" step="1" value="${Math.round(state.dayOfYear)}"></div>
+        <div class="pl-quick-item"><label for="qbLat"><span class="pl-q-lbl">ละติจูด</span><strong>${state.latDeg >= 0 ? `${state.latDeg}°N` : `${Math.abs(state.latDeg)}°S`}</strong></label><input type="range" id="qbLat" min="-90" max="90" step="1" value="${state.latDeg}"></div>`;
     } else if (sub === '1B') {
       const isPrec = state.mode1bKind === 'precession';
       html = isPrec
@@ -1113,8 +1113,8 @@ export function initPlanetaryMotionApp({ initAuroraSidebar, toggleColorMode }) {
       html = `<div class="pl-quick-item"><label for="qbSyn">วัน <strong>${Math.round(state.synodicDay)}</strong></label><input type="range" id="qbSyn" min="${minD}" max="${maxD}" step="1" value="${Math.max(minD, Math.min(maxD, Math.round(state.synodicDay)))}"></div>`;
     } else if (sub === '4A') {
       html = `
-        <div class="pl-quick-item"><label for="qbEcc">ความรี e <strong>${state.orbitEcc.toFixed(2)}</strong></label><input type="range" id="qbEcc" min="0" max="0.82" step="0.01" value="${state.orbitEcc}"></div>
-        <div class="pl-quick-item"><label for="qbA">กึ่งแกนเอก a <strong>${state.orbitAAu.toFixed(2)} AU</strong></label><input type="range" id="qbA" min="0.4" max="5.5" step="0.05" value="${state.orbitAAu}"></div>`;
+        <div class="pl-quick-item"><label for="qbEcc"><span class="pl-q-lbl">ความรี <i>e</i></span><strong>${state.orbitEcc.toFixed(2)}</strong></label><input type="range" id="qbEcc" min="0" max="0.82" step="0.01" value="${state.orbitEcc}"></div>
+        <div class="pl-quick-item"><label for="qbA"><span class="pl-q-lbl">กึ่งแกนเอก <i>a</i></span><strong>${state.orbitAAu.toFixed(2)} AU</strong></label><input type="range" id="qbA" min="0.4" max="5.5" step="0.05" value="${state.orbitAAu}"></div>`;
     } else {
       html = `
         <div class="pl-quick-chips">${[['venus', 'ศุกร์'], ['mars', 'อังคาร'], ['jupiter', 'พฤหัสฯ']].map(([id, lbl]) => `<button type="button" class="pl-seg-btn${state.hohmannTargetId === id ? ' is-active' : ''}" data-qb-hoh="${id}">${lbl}</button>`).join('')}</div>
@@ -1298,7 +1298,8 @@ export function initPlanetaryMotionApp({ initAuroraSidebar, toggleColorMode }) {
 
   // Attach shared bridge, PNG export, resize & SW lifecycle
   setOrbit3DRedrawCallback(() => renderFrame());
-  attachSharedLabControls({
+  setDiagram2DRedrawCallback(() => renderFrame());
+  const sharedControls = attachSharedLabControls({
     labSlug: LAB_KEY,
     standaloneUrl: STANDALONE_URL,
     state,
@@ -1306,7 +1307,7 @@ export function initPlanetaryMotionApp({ initAuroraSidebar, toggleColorMode }) {
     isEmbed,
     ids: { embedOpenBtn: 'pmEmbedOpenBtn' },
     getActiveSubView: () => getActiveParamSubview(state),
-    renderDiagram2D: (c, rect, s, opts) => renderDiagram2D(c, rect.w, rect.h, s, opts?.printWhite ? false : isDarkMode()),
+    renderDiagram2D: (c, rect, s, opts) => renderDiagram2D(c, rect.w, rect.h, s, opts?.printWhite ? false : isDarkMode(), opts),
     setPlaying,
     syncViewModeUi,
     updateHud: updateReadoutsAndHud,
@@ -1331,4 +1332,5 @@ export function initPlanetaryMotionApp({ initAuroraSidebar, toggleColorMode }) {
   renderMissionsAndScenarios();
   syncViewModeUi();
   setMode(state.activeMode);
+  sharedControls.notifyReady();
 }

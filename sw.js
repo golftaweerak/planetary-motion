@@ -1,5 +1,5 @@
 const CACHE_PREFIX = 'planetary-motion-';
-const CACHE_NAME = 'planetary-motion-v13';
+const CACHE_NAME = 'planetary-motion-v14';
 
 const PRECACHE_URLS = [
   './',
@@ -42,6 +42,10 @@ const PRECACHE_URLS = [
   './share/realworld/physics-lab-core.js',
   './share/realworld/physics-solvers.js',
   './share/realworld/tikz-diagram-core.js',
+  './share/realworld/solar-system-atlas.js',
+  './share/realworld/trajectory-ribbons-3d.js',
+  './share/realworld/luminous-corona-kit.js',
+  './share/realworld/astro-canvas-2d.js',
   './share/fonts/kanit-500-thai.woff2',
   './share/fonts/kanit-500-latin.woff2',
   './share/fonts/kanit-600-thai.woff2',
@@ -85,6 +89,19 @@ self.addEventListener('install', (event) => {
   );
 });
 
+// Non-blocking deferred warm-cache for NASA/USGS planet maps (keeps OfflineFirstLoad < 1.5s!)
+const PLANET_IMAGE_URLS = [
+  './share/assets/planets/earth_day.webp',
+  './share/assets/planets/earth_night.webp',
+  './share/assets/planets/moon_lro.webp',
+  './share/assets/planets/mars_viking.webp',
+  './share/assets/planets/jupiter_cassini.webp',
+  './share/assets/planets/saturn_cassini.webp',
+  './share/assets/planets/saturn_ring_alpha.webp',
+  './share/assets/planets/venus_magellan.webp',
+  './share/assets/planets/mercury_messenger.webp'
+];
+
 self.addEventListener('activate', (event) => {
   event.waitUntil(
     caches.keys().then((keys) =>
@@ -94,6 +111,19 @@ self.addEventListener('activate', (event) => {
           .map((oldKey) => caches.delete(oldKey))
       )
     ).then(() => self.clients.claim())
+      .then(() => {
+        setTimeout(() => {
+          caches.open(CACHE_NAME).then((cache) => {
+            Promise.allSettled(
+              PLANET_IMAGE_URLS.map((u) =>
+                cache.match(u, { ignoreSearch: true }).then((hit) =>
+                  hit ? null : fetch(u).then((res) => (isCacheable(res) ? cache.put(u, res) : null)).catch(() => null)
+                )
+              )
+            );
+          }).catch(() => {});
+        }, 3500);
+      })
   );
 });
 

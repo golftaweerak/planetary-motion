@@ -35,22 +35,22 @@ import {
   POLE_STARS,
   SEASON_MARKS,
   DEG2RAD
-} from '../core/physics-axial-time.js?v=17';
+} from '../core/physics-axial-time.js?v=18';
 import {
   SOLAR_HZ_BOUNDS,
   solvePlanetaryConfiguration,
   computeSolarTrueScaleGeometry,
   computeSchematicBodyRadii
-} from '../core/physics-configurations.js?v=17';
+} from '../core/physics-configurations.js?v=18';
 import {
   computeRetrogradeTrack,
   solveSynodicAtDay
-} from '../core/physics-synodic-retrograde.js?v=17';
+} from '../core/physics-synodic-retrograde.js?v=18';
 import {
   solveOrbitState,
   computeEqualAreaSectors,
   solveHohmannTransfer
-} from '../core/physics-kepler.js?v=17';
+} from '../core/physics-kepler.js?v=18';
 import {
   drawCleanLabel,
   getCleanLabelColors,
@@ -64,7 +64,7 @@ import {
   filterLabelsOutsideRects,
   resetPmOverlayRects,
   recordPmOverlayRect
-} from './diagram-2d.js?v=17';
+} from './diagram-2d.js?v=18';
 import {
   createEarthDayNightMaterial,
   createPlanetLitMaterial,

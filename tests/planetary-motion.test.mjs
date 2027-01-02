@@ -372,14 +372,14 @@ test('Engine v3.6 & SW Gate 19 invariants', () => {
   assert.ok(d3.includes('shaftRadius: 0.016'));
 
   const sw = fs.readFileSync(path.join(LAB_ROOT, 'sw.js'), 'utf8');
-  assert.ok(sw.includes("CACHE_NAME = 'planetary-motion-v15'"));
+  assert.ok(sw.includes("CACHE_NAME = 'planetary-motion-v16'"));
   assert.ok(sw.includes('skipWaiting()') && sw.includes('clients.claim()'));
   assert.ok(sw.includes("mode === 'navigate'") && sw.includes("cache: 'no-cache'"));
   assert.ok(sw.includes('ecliptic-sky-mini.js'));
 
   const html = fs.readFileSync(path.join(LAB_ROOT, 'index.html'), 'utf8');
-  assert.ok(html.includes('./styles/main.css?v=15'));
-  assert.ok(html.includes('./js/app.js?v=15'));
+  assert.ok(html.includes('./styles/main.css?v=16'));
+  assert.ok(html.includes('./js/app.js?v=16'));
   assert.ok(html.includes('data-webgl-only'));
   assert.ok(html.includes('id="pmDayNightBar"'));
 });

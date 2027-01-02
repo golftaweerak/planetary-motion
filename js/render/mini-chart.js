@@ -4,10 +4,10 @@
  */
 
 import { prepChartCanvas, getChartPalette, drawChartFrame, drawSeriesCurve } from '../../share/physics-charts-core.js?v=13';
-import { solveAxialSeasons, solveEquationOfTime } from '../core/physics-axial-time.js?v=15';
-import { solvePlanetaryConfiguration } from '../core/physics-configurations.js?v=15';
-import { computeRetrogradeTrack } from '../core/physics-synodic-retrograde.js?v=15';
-import { solveOrbitState, solveHohmannTransfer } from '../core/physics-kepler.js?v=15';
+import { solveAxialSeasons, solveEquationOfTime } from '../core/physics-axial-time.js?v=16';
+import { solvePlanetaryConfiguration } from '../core/physics-configurations.js?v=16';
+import { computeRetrogradeTrack } from '../core/physics-synodic-retrograde.js?v=16';
+import { solveOrbitState, solveHohmannTransfer } from '../core/physics-kepler.js?v=16';
 
 /**
  * Pure data builder exported for unit tests (exact axis & marker alignment).

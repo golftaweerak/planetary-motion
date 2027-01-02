@@ -12,32 +12,32 @@ import {
   formatDayOfYearTh,
   formatHoursShort,
   applyTurntableDrag
-} from './core/physics-axial-time.js?v=19';
+} from './core/physics-axial-time.js?v=20';
 import {
   solvePlanetaryConfiguration,
   getConfigSnapOffsetDeg,
   advancePlanetaryConfigContinuous
-} from './core/physics-configurations.js?v=19';
-import { solveSynodicPeriod, solveSynodicAtDay } from './core/physics-synodic-retrograde.js?v=19';
-import { solveOrbitState, solveHohmannTransfer } from './core/physics-kepler.js?v=19';
+} from './core/physics-configurations.js?v=20';
+import { solveSynodicPeriod, solveSynodicAtDay } from './core/physics-synodic-retrograde.js?v=20';
+import { solveOrbitState, solveHohmannTransfer } from './core/physics-kepler.js?v=20';
 import {
   PM_BRIDGE_SCHEMA,
   QUICK_SCENARIOS,
   GLOSSARY_TERMS,
   getActiveParamSubview,
   computeDynamicMechanismSummary
-} from './core/scenarios.js?v=19';
+} from './core/scenarios.js?v=20';
 import {
   createInitialState,
   DEFAULT_STATE,
   LAB_MISSIONS,
   canUnlockMissionSolve,
   evaluateMission
-} from './core/missions.js?v=19';
-import { renderDiagram2D, setDiagram2DRedrawCallback } from './render/diagram-2d.js?v=19';
-import { renderOrbit3D, setOrbit3DRedrawCallback, disposeOrbit3D, projectBodyHitTargets } from './render/diorama-orbit-3d.js?v=19';
-import { renderMiniChart } from './render/mini-chart.js?v=19';
-import { renderLiveCharts } from './render/charts.js?v=19';
+} from './core/missions.js?v=20';
+import { renderDiagram2D, setDiagram2DRedrawCallback } from './render/diagram-2d.js?v=20';
+import { renderOrbit3D, setOrbit3DRedrawCallback, disposeOrbit3D, projectBodyHitTargets } from './render/diorama-orbit-3d.js?v=20';
+import { renderMiniChart } from './render/mini-chart.js?v=20';
+import { renderLiveCharts } from './render/charts.js?v=20';
 import { renderStaticMath, texToHtml } from '../share/math-core.js?v=13';
 import { parseSimBridgeParams } from '../share/sim-bridge.js?v=13';
 import { attachSharedLabControls, initPhysicsGoldenUx, syncCameraHintTip } from '../share/physics-lab-shell.js?v=13';
